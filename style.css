@@ -92,7 +92,7 @@ h1 strong{display:block;font:700 clamp(48px,min(7.8vw,13vh),145px)/1.07 var(--he
 #make{position:fixed;inset:0;z-index:12;background:linear-gradient(#081535d9,#0d1f44e8),var(--night,none) 50% 90%/cover;overflow:auto;overscroll-behavior:contain;text-align:center;padding:clamp(100px,14vh,155px) var(--pad) 36px}
 h2{font:700 clamp(32px,4vw,58px)/1.12 var(--head);letter-spacing:-.015em;color:var(--cream)}
 #make>p{margin:8px auto 22px}.writing header{padding-top:12px;background:linear-gradient(#061532,transparent);padding-bottom:12px}.writing #home{display:flex;width:68px}.writing #home img{display:none}.writing #home:before{content:'Close';color:white;font-size:1rem;padding:10px}
-.maker{display:grid;grid-template-columns:1fr 1.1fr;max-width:900px;gap:6vw;align-items:center;margin:36px auto;text-align:left}
+.maker{display:grid;grid-template-columns:1fr 1.1fr;max-width:900px;gap:6vw;align-items:start;margin:36px auto;text-align:left}
 .preview{rotate:-2.5deg;position:relative}.preview canvas,#revealArt{display:block;border-radius:18px;box-shadow:0 16px 40px #080d2155;width:100%;aspect-ratio:4/5}
 .editor{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.editor label{min-width:0;grid-template-columns:minmax(0,1fr)}
 /* Card colours, in the card maker. A tick and a ring mark the choice. */

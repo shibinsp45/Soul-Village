@@ -199,7 +199,7 @@
    ['Toronto','Canada','America/Toronto',43.65,-79.38,'The CN Tower lights up over the frozen edge of the lake.'],
    ['Las Vegas','USA','America/Los_Angeles',36.17,-115.14,'Rockets from the rooftops all along the Strip.'],
    ['Honolulu','Hawaii','Pacific/Honolulu',21.3,-157.86,'One of the last midnights, with fireworks over Waikiki.']
-  ].map(([name,land,zone,lat,lon,special])=>({name,land,zone,special,picture:({'Rio de Janeiro':'rio','New York City':'newyork'})[name]??name.toLowerCase().replace(' ',''),lat:lat*Math.PI/180,lon:lon*Math.PI/180}));
+  ].map(([name,land,zone,lat,lon,special])=>({name,land,zone,special,picture:({'Rio de Janeiro':'rio','New York City':'newyork',Kerala:'fortkochi'})[name]??name.toLowerCase().replace(' ',''),lat:lat*Math.PI/180,lon:lon*Math.PI/180}));
   // The clock on the wall of a zone, and the moment when it strikes midnight.
   const wall=(zone,t)=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)};
   for(const p of list){const utc=Date.UTC(2027,0,1);p.at=utc-(wall(p.zone,new Date(utc-36e5*12))-(utc-36e5*12))}
@@ -300,13 +300,13 @@ void main(){
  })();
 
  // ---- The Pappanji, the old man of straw who stands for the year that ends. He burns from the feet up, with every note that was pinned on him,
- // on the beach of Fort Kochi, with fireworks behind him. There are two of him, and they take turns.
+ // on the beach of Fort Kochi, with fireworks behind him: the one of 2026, with cap, glasses, stick and lamp. After every fire the same one is built again.
  (()=>{
   const canvas=$('#effigy'),body=$('#straw'),note=$('#fireNote'),slips=$('#slips'),own=$('#own'),feed=$('#feed'),undo=$('#unpin'),page=canvas.parentNode;
   const W=300,H=416,CW=450,CH=624,spark=glowing('255,150,50','255,240,190'),ember=glowing('255,90,30','255,190,90');
-  // Where notes hold on each of them: not on his face, not on the board, and on his beard only when the rest is full.
-  const men=[{name:'pappanji-robe',bones:'bones-robe',body:[52,132,250,346],face:[84,0,186,112],beard:[108,112,186,192]},{name:'pappanji',bones:'bones',body:[8,122,292,350],face:[84,0,208,110],beard:[112,108,190,196]}];
-  let who=0,pinned=[],pen,w=0,h=0,k=1,figure,bones,spots=[],fell=0,man,cinder,when,order,shape,state='whole',burnt=0,lasted=0,scorched=9,fuel=0,flames=[],running=0,last=0,box={x:0,y:0,s:1,c:0},behind=null,before=null,scene='',asked=0,next=0,popped=0;
+  // Where notes hold on him: not on his face, his lamp or the board, and on his beard only when the rest is full.
+  const NAME='pappanji-2026',FRAME='bones-2026',HOLDS=[118,98,232,340],FACE=[108,0,192,84],BEARD=[118,80,184,126],LAMP=[78,278];
+  let pinned=[],pen,w=0,h=0,k=1,figure,bones,spots=[],fell=0,man,cinder,when,order,shape,state='whole',burnt=0,lasted=0,scorched=9,fuel=0,flames=[],running=0,last=0,box={x:0,y:0,s:1,c:0},behind=null,before=null,scene='',asked=0,next=0,popped=0;
   function changed(){dress();say();draw()}
   function write(){
    const text=own.value.trim().replace(/\s+/g,' ');own.value='';if(!text||pinned.some(t=>t.toLowerCase()===text.toLowerCase()))return;
@@ -316,14 +316,14 @@ void main(){
   own.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();write()}};$('#pin').onclick=()=>{write();own.focus({preventScroll:true})};
   // Places for notes, each one as far as it can be from those before.
   function place(){
-   const {body:[x0,y0,x1,y1],face,beard}=men[who],rnd=dots(77),pic=sprite(W,H,g=>g.drawImage(figure,0,0,W,H)).getContext('2d').getImageData(0,0,W,H).data,on=(x,y)=>pic[(Math.round(y)*W+Math.round(x))*4+3]>200,inside=([a,b,c,d],x,y,m=0)=>x>a-m&&x<c+m&&y>b-m&&y<d+m;
-   spots=[];for(let n=0;n<64;n++){let best=null,far=-1;for(let i=0;i<60;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0);if(!on(x,y)||!on(x-11,y)||!on(x+11,y)||inside(face,x,y,14)||n<14&&inside(beard,x,y,6))continue;const d=Math.min(1e4,...spots.map(p=>(p[0]-x)**2+((p[1]-y)*1.5)**2));if(d>far){far=d;best=[x,y,rnd()*.36-.18]}}if(best)spots.push(best)}
+   const [x0,y0,x1,y1]=HOLDS,rnd=dots(77),pic=sprite(W,H,g=>g.drawImage(figure,0,0,W,H)).getContext('2d').getImageData(0,0,W,H).data,on=(x,y)=>pic[(Math.round(y)*W+Math.round(x))*4+3]>200,inside=([a,b,c,d],x,y,m=0)=>x>a-m&&x<c+m&&y>b-m&&y<d+m;
+   spots=[];for(let n=0;n<64;n++){let best=null,far=-1;for(let i=0;i<60;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0);if(!on(x,y)||!on(x-11,y)||!on(x+11,y)||inside(FACE,x,y,14)||n<14&&inside(BEARD,x,y,6))continue;const d=Math.min(1e4,...spots.map(p=>(p[0]-x)**2+((p[1]-y)*1.5)**2));if(d>far){far=d;best=[x,y,rnd()*.36-.18]}}if(best)spots.push(best)}
   }
   // His picture, with the notes pinned on it. The more there are, the smaller they get.
   function dress(){
    if(!figure)return;const q=2.6,size=clamp(1.16-pinned.length*.045,.5,1);
    man=sprite(W*q,H*q,g=>{
-    g.scale(q,q);g.drawImage(figure,0,0,W,H);
+    g.scale(q,q);g.drawImage(figure,0,0,W,H);g.globalCompositeOperation='lighter';g.globalAlpha=.42;g.drawImage(ember,LAMP[0]-46,LAMP[1]-46,92,92);g.globalAlpha=1;g.globalCompositeOperation='source-over';
     pinned.forEach((text,i)=>{
      const [x,y,t]=spots[i%spots.length],turn=Math.floor(i/spots.length);g.save();g.translate(x+turn*7%19,y+turn*5%13);g.rotate(t);g.scale(size,size);g.shadowColor='#0007';g.shadowBlur=7;g.shadowOffsetY=3;g.fillStyle=['#fff3c4','#ffd9cf','#d9f0e6','#dfe6ff'][i%4];g.fillRect(-37,-20,74,42);g.shadowColor='transparent';g.fillStyle='#d0392e';g.beginPath();g.arc(0,-16,3.4,0,7);g.fill();
      g.fillStyle='#2b1a3a';g.textAlign='center';g.textBaseline='middle';const gaps=[...text].map((c,i)=>c===' '?i:-1).filter(i=>i>0),cut=text.length>9&&gaps.length?gaps.sort((a,b)=>Math.abs(a-text.length/2)-Math.abs(b-text.length/2))[0]:-1,lines=cut>0?[text.slice(0,cut),text.slice(cut+1)]:[text];lines.forEach((l,j)=>{g.font='700 13px Yomogi';const wide=g.measureText(l).width;if(wide>66)g.font='700 '+13*66/wide+'px Yomogi';g.fillText(l,0,3+(j-(lines.length-1)/2)*14)});g.restore()
@@ -342,7 +342,7 @@ void main(){
   function size(){
    w=canvas.clientWidth;h=canvas.clientHeight;if(!w)return;pen=fit(canvas);k=canvas.width/w;
    // He stands between the words above and the notes below. On wide screens all that is beside him.
-   const away=slips.hidden;slips.hidden=false;const beside=w>h&&h<=600,wide=w>h&&!beside,tale=$('.tale',page),foot=beside?h*.86:wide?h*.85:slips.offsetTop-10,head=beside?h*.24:wide?h*.1:tale.offsetTop+(h>w?tale.offsetHeight+10:h*.15);slips.hidden=away;
+   const away=slips.hidden;slips.hidden=false;const beside=w>=h&&h<=600,wide=w>=h&&!beside,tale=$('.tale',page),foot=beside?h*.86:wide?h*.85:slips.offsetTop-10,head=beside?h*.24:wide?h*.1:tale.offsetTop+(h>w?tale.offsetHeight+10:h*.15);slips.hidden=away;
    const s=Math.min((foot-head)/(H-14),w*1.02/W),c=wide?w*.69:w/2;box={s,c,x:c-W*s/2,y:foot-H*s};Object.assign(body.style,{left:box.x+'px',top:box.y+'px',width:W*s+'px',height:H*s+'px'});
    // On a phone the view comes nearer when the fire is lit, into the room that the field for notes leaves.
    const room=h>w?clamp(feed.parentNode.offsetTop-14-foot,0,90):0;page.style.setProperty('--foot',foot+'px');page.style.setProperty('--drop',room+'px');page.style.setProperty('--near',1+room/(foot-head));
@@ -421,30 +421,31 @@ void main(){
   function stoke(){fuel=Math.min(.2,fuel+.045);hear();if(reduced)ring('boom',.4);else sky.light(w*some(.1,.9),h*some(.08,.3),.4);if(reduced){burnt+=.15;draw();if(burnt>1.1)gone()}}
   function gone(){state='gone';fell=reduced?1:0;burnt=0;fuel=0;say();if(reduced)draw();sky.show(14);if(reduced)newYear.kit.blast(8);newYear.kit.crowd.cheer(1);light('pappanji')}
   function dressed(){
-   const {name,bones:frame}=men[who],now=who;return Promise.all([photo(name),photo(frame).catch(()=>null)]).then(([a,b])=>{if(now!==who)return;figure=a;bones=b;place();dress();draw()},()=>{})
+   return Promise.all([photo(NAME),photo(FRAME).catch(()=>null)]).then(([a,b])=>{figure=a;bones=b;place();dress();draw()},()=>{})
   }
-  function again(){who=(who+1)%men.length;figure=man=null;pinned=[];state='whole';flames=[];say();draw();dressed()}
+  function again(){man=null;pinned=[];state='whole';flames=[];say();draw();dressed()}
   feed.onclick=()=>{if(state==='gone')return again();if(!man)return;write();if(state==='whole'){fuse();state='burning';burnt=.02;fuel=.03;lasted=0;scorched=9;next=performance.now()+400;say();ring('boom',.6,.8);go();if(reduced)draw();return}stoke()};
   body.onclick=()=>{if(state==='burning')stoke()};
-  newYear.pappanji={gleam,fire:()=>[burnt,lasted],pinned:()=>pinned,who:()=>man?men[who].name:'',behind:()=>behind?scene:'',stands:()=>({left:box.x,right:box.x+W*box.s,top:box.y+14*box.s,bottom:box.y+H*box.s})};
+  newYear.pappanji={gleam,fire:()=>[burnt,lasted],pinned:()=>pinned,who:()=>man?NAME:'',behind:()=>behind?scene:'',stands:()=>({left:box.x,right:box.x+W*box.s,top:box.y+14*box.s,bottom:box.y+H*box.s})};
   acts.pappanji={size,come(){newYear.kit.ground();if(!w)size();if(!figure)dressed();document.fonts.load('700 13px Yomogi').then(()=>{if(state==='whole'){dress();draw()}}).catch(()=>{});say();if(state==='whole')welcome();else go()},leave(){newYear.kit.crowd.hush()}};say()
  })();
 
- // ---- A lantern on its way. The view draws back: it gets smaller with the wish on it, those sent before it come into sight at its sides, and all of them drift up
- // to their places in the sky, among balloons and fireworks. The page comes back after some seconds, or at a tap; the lanterns fly on behind it.
+ // ---- A lantern on its way. It is let go where it hung, gathers speed as its air warms, and the wind takes it out over the sea; those sent before are up there already.
+ // The view is that of somebody who films it: a step back, then up after the lantern, a little late, never quite still. One unit is the width of a lantern.
+ // The page comes back after some seconds, or at a tap; the lantern flies on behind it.
  const flight=(()=>{
-  const canvas=$('#soaring'),page=canvas.parentNode,view=$('#eve'),TINTS=[['255,214,120','214,138,28'],['250,250,255','150,160,205'],['92,140,255','22,40,140'],['255,120,104','160,28,40']];
-  const glow=glowing('255,150,60','255,214,150'),ease=q=>(q=clamp(q),q<.5?4*q**3:1-(2-2*q)**3/2),mix=(a,b,q)=>a+(b-a)*q;
-  let pen,w=0,h=0,crew=[],balls=[],from=0,back=0,last=0,running=0,landed=null,lamp=null,skins=null,shots=[];
-  // The paper of the lantern on the page, lit, with the wish as it stood there.
+  const canvas=$('#soaring'),page=canvas.parentNode,TINTS=[['255,214,120','214,138,28'],['250,250,255','150,160,205'],['92,140,255','22,40,140'],['255,120,104','160,28,40']],TALL=950/840,UNDER=2.9/2.68;
+  const glow=glowing('255,150,60','255,214,150'),pool=glowing('255,150,60','255,176,92'),ease=q=>(q=clamp(q),q*q*(3-2*q));
+  let pen,w=0,h=0,lamp=null,balls=[],from=0,back=0,last=0,running=0,landed=null,skins=null,shots=[],cam=null,mine=null,all=false,step=0;
+  // The paper of the lantern on the page, lit, with the wish as it stood there; and the same seen from below, for later.
   async function paper(text,wide,font){
-   const [dull,bright]=await Promise.all([photo('lantern'),photo('lantern-lit')]),q=Math.min(2,720/wide,(devicePixelRatio||1)*1.2),H=wide*950/840;
-   return sprite(Math.round(wide*q),Math.round(H*q),g=>{
+   const [dull,bright,under]=await Promise.all(['lantern','lantern-lit','lantern-under'].map(photo)),q=Math.min(2,720/wide,(devicePixelRatio||1)*1.2),H=wide*TALL;
+   return [sprite(Math.round(wide*q),Math.round(H*q),g=>{
     g.scale(q,q);g.drawImage(dull,0,0,wide,H);g.drawImage(bright,0,0,wide,H);g.font='700 '+font+'px Yomogi, cursive';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#2c0f04';
     const room=wide*.66-8,lines=[''];
     for(const word of text.split(' ')){const line=lines.at(-1),more=line?line+' '+word:word;if(g.measureText(more).width<=room){lines[lines.length-1]=more;continue}if(line)lines.push('');for(const c of word){if(g.measureText(lines.at(-1)+c).width>room)lines.push('');lines[lines.length-1]+=c}}
     lines.slice(0,6).forEach((l,i)=>g.fillText(l,wide/2,H*.27+6+font*1.24*(i+.5)))
-   })
+   }),under]
   }
   // Four balloons, lit from the upper left, with the light of the lanterns at the lower right.
   const make=()=>TINTS.map(([light,dark])=>sprite(180,220,g=>{
@@ -454,62 +455,89 @@ void main(){
    g.translate(58,50);g.rotate(-.6);const shine=g.createRadialGradient(0,0,0,0,0,20);shine.addColorStop(0,'rgba(255,255,255,.9)');shine.addColorStop(1,'rgba(255,255,255,0)');g.scale(.62,1.25);g.fillStyle=shine;g.fillRect(-24,-24,48,48);g.restore();
    g.fillStyle='rgba('+dark+',1)';g.beginPath();g.moveTo(90,197);g.lineTo(82,212);g.quadraticCurveTo(90,208,98,212);g.closePath();g.fill()
   }));
+  // From the world to the page as it stands, and from there to the turned view. `step` is how far the viewer has gone back.
+  const flat=p=>{const k=h/(p.z+step);return {x:w/2+p.x*k,y:h/2-p.y*k,k}},seen=p=>{const f=flat(p),s=sky.seenAt(f.x,f.y);return {x:s.x,y:s.y,k:f.k*s.s}};
+  const wind=t=>.13*Math.sin(t*.42+.6)+.07*Math.sin(t*1.07+2);
   function balloon(b,now){
-   const wide=b.wide,H=wide*220/180,x=b.x*w+Math.sin(now/1000*b.pace+b.p)*wide*.16,lean=Math.cos(now/1000*b.pace+b.p)*.07;
-   pen.save();pen.translate(x,b.y);pen.rotate(lean);pen.globalAlpha=b.dim;pen.strokeStyle='rgba(235,230,215,.5)';pen.lineWidth=Math.max(.8,wide*.014);pen.beginPath();pen.moveTo(0,H*.46);pen.bezierCurveTo(wide*.12,H*.75,-wide*.14,H*1.02,wide*(.04-lean),H*1.36);pen.stroke();pen.drawImage(skins[b.tint],-wide/2,-H/2,wide,H);pen.restore()
+   const s=seen(b),wide=.36*s.k,H=wide*220/180,lean=Math.cos(now/1000*b.pace+b.p)*.07;if(s.y<-H*2||s.y>h+H)return;
+   pen.save();pen.translate(s.x,s.y);pen.rotate(lean);pen.globalAlpha=b.dim;pen.strokeStyle='rgba(235,230,215,.5)';pen.lineWidth=Math.max(.8,wide*.014);pen.beginPath();pen.moveTo(0,H*.46);pen.bezierCurveTo(wide*.12,H*.75,-wide*.14,H*1.02,wide*(.04-lean),H*1.36);pen.stroke();pen.drawImage(skins[b.tint],-wide/2,-H/2,wide,H);pen.restore()
   }
-  // Where each lantern is after `t` seconds: first the view draws back until all are seen, then they leave for their places, which the sky keeps (newyear.js).
-  function stand(l,i,t){
-   const n=crew.length,mine=i===n-1,least=Math.min(w,h*.62),hold=Math.min(least*[.3,.28,.25][n-1],lamp.wide*.48),near=ease(t/2.9),start=n<3?2.7:4.6,far=ease((t-start)/(back+1.6-start));
-   const size=lamp.wide*(hold/lamp.wide)**near,spread=size/hold,side=i%2?1:-1,gap=Math.min(w*.31,h*.42),X=w*mix(lamp.x/w,.5,near)+(mine?0:side*gap*spread),Y=mix(lamp.y,h*(n===3?.47:.45),near)-h*.011*t*near+(mine?0:(i?-.1:.075)*h*spread);
-   const home=sky.place(l.sky),q=far,sway=Math.sin(t*.8+i*2.1)*near;
-   l.x=mix(X,home.x,q)+sway*size*.1;l.y=mix(Y,home.y,q);l.wide=size*(mine?1:.88)*(home.wide/(size*(mine?1:.88)))**q;l.lean=Math.sin(t*.8+i*2.1+.9)*.055*near;l.home=q>=1
+  // Warm air lifts it: nothing for a moment, then faster and faster up to its own pace. In the end it makes for its place in the sky, which newyear.js keeps.
+  function drift(l,dt,t){
+   const free=clamp((t-.3)/.5),to=l.goal,late=Math.max(ease((t-l.turn)/2.4),ease((l.z/to.z-.5)/.5)),pull=(a,b,most)=>clamp((b-a)*.42,-most,most);
+   const vx=wind(t)*free*(1-late)+pull(l.x,to.x,1.4)*late,vy=1.16*free*(1-late)+pull(l.y,to.y,1.5)*late,vz=2.05*free*(1-late)+pull(l.z,to.z,3.6)*late,q=1-Math.exp(-dt*(.55+.5*late));
+   l.vx+=(vx-l.vx)*q;l.vy+=(vy-l.vy)*q;l.vz+=(vz-l.vz)*q*.9;l.x+=l.vx*dt;l.y+=l.vy*dt;l.z+=l.vz*dt;
+   // It leans into the wind and swings like a bell, less and less as it settles.
+   const want=-l.vx*.22+Math.sin(t*2.1)*.045*free*Math.exp(-t*.16)+Math.sin(t*.9+1)*.02*free;l.lean+=(want-l.lean)*Math.min(1,dt*3)
   }
   function lantern(l,now,shade){
-   const {x,y,wide}=l,H=wide*950/840,r=wide*1.05,quiver=.36+.05*Math.sin(now/90+l.x)+.04*Math.sin(now/37);
-   pen.save();pen.translate(x,y);pen.rotate(l.lean);pen.globalCompositeOperation='lighter';pen.globalAlpha=quiver*shade;pen.drawImage(glow,-r,H*.3-r,r*2,r*2);pen.globalCompositeOperation='source-over';pen.globalAlpha=shade;pen.drawImage(l.paper,-wide/2,-H/2,wide,H);
+   const s=l.over?sky.spot(l.sky,now):seen(l),wide=s.k,H=wide*TALL,quiver=.34+.05*Math.sin(now/90)+.04*Math.sin(now/37)+.03*Math.sin(now/211),low=ease((Math.atan2(l.y,l.z+step)-.16)/.26);
+   // Its light on the sand, as long as it is near.
+   const near=clamp(1-(l.y-l.y0)/1.7);if(near>0){const g=flat({x:l.x,y:-.5*(l.z+step)*.86,z:l.z}),f=sky.seenAt(g.x,h*.93);pen.save();pen.globalCompositeOperation='lighter';pen.globalAlpha=.3*near*quiver*2*shade;pen.translate(f.x,f.y);pen.scale(1,.26);pen.drawImage(pool,-wide*1.1,-wide*1.1,wide*2.2,wide*2.2);pen.restore()}
+   pen.save();pen.translate(s.x,s.y);pen.rotate(l.lean+(cam?.r||0));const r=wide*1.05;pen.globalCompositeOperation='lighter';pen.globalAlpha=quiver*shade;pen.drawImage(glow,-r,H*.3-r,r*2,r*2);pen.globalCompositeOperation='source-over';
+   pen.globalAlpha=shade;pen.drawImage(l.paper[0],-wide/2,-H/2,wide,H);if(low>0){pen.globalAlpha=low*shade;pen.drawImage(l.paper[1],-wide*UNDER/2,-H*UNDER/2,wide*UNDER,H*UNDER)}
    pen.globalCompositeOperation='lighter';pen.globalAlpha=(quiver+.35)*shade;const f=wide*.17;pen.drawImage(glow,-f,H*.43-f,f*2,f*2);pen.restore()
   }
+  // The view: it wants the lantern a little above its middle, and gets there late and softly, as an arm does. Between `t` and the end it comes down again.
+  function film(dt,t){
+   const p=lamp&&!lamp.over?flat(lamp):mine&&{x:mine.x*w,y:mine.y*h},stay=!!landed&&t<back,open=ease(t/1.6),group=all?ease((t-4.8)/3):0,oy=h*.62,s=stay?1+.08*open+(w>h?.18:.32)*group:1;
+   const py=p?p.y*(1-group)+h*.25*group:oy,px=p?p.x*(1-group)+w*.5*group:w/2,ty=stay?clamp(h*(.47-.05*open)-(oy+s*(py-oy)),0,h*.52):0,tx=stay?clamp((w/2-px)*.5,-w*.012,w*.012)*open:0;
+   const pull=(a,b,o)=>{cam['v'+a]+=(o*o*(b-cam[a])-1.8*o*cam['v'+a])*dt;cam[a]+=cam['v'+a]*dt},o=stay?2.5:3;pull('y',ty,o);pull('x',tx,o*.7);pull('s',s,o*.9);
+   const T=t+3,held=clamp((cam.s-1)/.08),n=(a,b)=>Math.sin(T*a+b),m=Math.min(w,h);
+   cam.r=held*(.0042*n(.83,1)+.0022*n(1.9,4));
+   const view={x:cam.x*held+held*m*(.0038*n(1.27,0)+.0021*n(3.1,2)),y:Math.max(0,cam.y+held*m*(.0045*n(1.03,3)+.0024*n(3.7,1))),s:Math.max(1,cam.s),r:cam.r};
+   if(!stay&&Math.abs(cam.y)<.6&&Math.abs(cam.s-1)<.0015){cam=null;sky.look()}else sky.look(view)
+  }
   function frame(now){
-   running=0;if(!crew.length&&!balls.length)return clear();
-   const t=(now-from)/1000,dt=Math.min(.06,(now-last)/1000);last=now;pen.clearRect(0,0,w,h);
-   for(const b of balls)b.y-=b.speed*dt;balls=balls.filter(b=>b.y>-b.wide*2);for(const b of balls)if(!b.front)balloon(b,now);
-   if(crew.length){crew.forEach((l,i)=>stand(l,i,t));for(const l of crew)lantern(l,now,1);if(crew.every(l=>l.home)){for(const l of crew)l.sky.away=false;crew=[]}}
-   for(const b of balls)if(b.front)balloon(b,now);
+   running=0;const t=(now-from)/1000,dt=Math.min(.05,(now-last)/1000);last=now;pen.clearRect(0,0,w,h);step=1.5*ease(t/3.4);
+   if(lamp)drift(lamp,dt,t);if(cam)film(dt,t);
+   for(const b of balls){b.x+=(wind(t)*.8+Math.sin(now/1000*b.pace+b.p)*.09)*dt;b.y+=b.up*dt;b.z+=.42*dt}
+   balls=balls.filter(b=>cam&&t<back+3||seen(b).y>-h*.2&&t<back+7);const far=lamp?lamp.z:99;for(const b of balls)if(b.z>far)balloon(b,now);
+   if(lamp){
+    // Near its place it hands over to the sky, which carries it on from there.
+    const f=flat(lamp),shade=lamp.over?1-clamp((now-lamp.over)/500):1;lantern(lamp,now,shade);
+    if(!lamp.over&&(t>lamp.turn+1.2&&f.k<lamp.goal.wide*1.3||t>back+3)){lamp.over=now;sky.hang(lamp.sky,f.x,f.y,f.k)}
+    if(shade<=0)lamp=null
+   }
+   for(const b of balls)if(b.z<=far)balloon(b,now);
    while(shots.length&&t>shots[0][0])shots.shift()[1]();
-   if(landed&&t>back)land();
-   running=requestAnimationFrame(frame)
+   if(landed&&t>back&&(!cam||cam.y<h*.1||t>back+2))land();
+   if(lamp||balls.length||cam)running=requestAnimationFrame(frame);else pen.clearRect(0,0,w,h)
   }
-  const clear=()=>{pen?.clearRect(0,0,w,h);view.classList.remove('farther')};
-  // The page is back.
+  // The page is back, once the view has nearly come down.
   function land(){if(!landed)return;const then=landed;landed=null;page.classList.remove('aloft');then()}
-  // Whoever leaves the page finds the lanterns in their places.
-  function stop(){cancelAnimationFrame(running);running=0;for(const l of crew)l.sky.away=false;crew=[];balls=[];shots=[];view.classList.remove('closer');clear();land()}
-  async function go(all,box,font,then){
-   stop();landed=then;
-   const papers=await Promise.all(all.map(l=>paper(l.text,box.width,font))).catch(()=>null);
-   if(!papers||newYear.at()!=='promise'||!eve){view.classList.remove('closer');landed=then;return land()}
-   w=canvas.clientWidth;h=canvas.clientHeight;pen=fit(canvas);skins??=make();const room=canvas.getBoundingClientRect(),n=all.length,many=n===3?15:7,least=Math.min(w,h*.7);
-   lamp={x:box.x-room.x+box.width/2,y:box.y-room.y+box.height/2,wide:box.width};crew=all.map((l,i)=>({sky:l.sky,paper:papers[i]}));for(const l of crew)l.sky.away=true;back=n<3?5.2:9.8;
-   // They come up from below, the nearer the larger and the faster, most of them at the sides.
-   balls=Array.from({length:many},(_,i)=>{const d=some(.55,1),q=(i*.618+.13)%1,x=q<.5?.03+q*.62:.66+(q-.5)*.62;return {x,front:d>.93,dim:.72+.26*d,wide:least*.17*d,speed:h*.17*d,y:h*(1.12+(i%5)*.13+Math.random()*.1)+h*.17*d*1.1,p:Math.random()*6.3,pace:some(.6,1.1),tint:i%4}}).sort((a,b)=>a.wide-b.wide);
-   shots=n<3?[1.5,2.4,3.5].map((at,i)=>[at,()=>sky.light(w*[.2,.8,.32][i]+some(-20,20),h*some(.12,.24),.3)]):[[1.6,()=>{sky.show(7);newYear.kit.crowd.cheer(.6)}]];
-   crew.forEach((l,i)=>stand(l,i,0));view.classList.remove('closer');view.classList.add('farther');from=last=performance.now();running=requestAnimationFrame(frame)
+  // Whoever leaves the page finds the lantern in its place.
+  function stop(){cancelAnimationFrame(running);running=0;if(lamp&&!lamp.over)lamp.sky.away=false;lamp=null;balls=[];shots=[];if(cam){cam=null;sky.look()}pen?.clearRect(0,0,w,h);land()}
+  async function go(l,box,font,three,then){
+   stop();landed=then;l.sky.away=true;mine=l.sky;
+   const both=await paper(l.text,box.width,font).catch(()=>null);
+   if(!both||newYear.at()!=='promise'||!eve){l.sky.away=false;landed=then;$('#lamp').classList.remove('burning');return land()}
+   w=canvas.clientWidth;h=canvas.clientHeight;pen=fit(canvas);skins??=make();all=three;back=three?10.5:6.4;step=0;const room=canvas.getBoundingClientRect(),z=h/box.width,at=(x,y,z)=>({x:(x-w/2)/h*z,y:(h/2-y)/h*z,z}),goal=sky.place(l.sky);
+   lamp={...at(box.x-room.x+box.width/2,box.y-room.y+box.height/2,z),vx:0,vy:0,vz:0,lean:0,sky:l.sky,paper:both,turn:three?4.6:4.2,goal:{...at(goal.x,goal.y,h/goal.wide-1.5),wide:goal.wide}};lamp.goal.x*=1+1.5/lamp.goal.z;lamp.goal.y*=1+1.5/lamp.goal.z;lamp.y0=lamp.y;cam={x:0,y:0,s:1,r:0,vx:0,vy:0,vs:0};
+   // Balloons, let go by others on the beach: the near ones large, the far ones small, all in the same wind.
+   const many=three?17:7;balls=Array.from({length:many},(_,i)=>{const z=some(2.9,8.5),q=(i*.618+.13)%1,side=q<.5?-.46+q*.6:.16+(q-.5)*.6;return {x:side*w/h*(z+1)*1.05,z,y:-(.62+i/many*(three?.75:.4))*z-some(0,.6),up:some(1.15,1.45),dim:.98-z*.03,p:Math.random()*6.3,pace:some(.6,1.1),tint:i%4}}).sort((a,b)=>b.z-a.z);
+   shots=three?[[4.4,()=>{sky.show(7.5);newYear.kit.crowd.cheer(.6)}]]:[2.6,3.7,4.9].map((at,i)=>[at,()=>sky.light(w*[.2,.8,.32][i]+some(-20,20),sky.level(h*some(.14,.26)),.3)]);
+   from=last=performance.now();frame(from);$('#lamp').classList.remove('burning')
   }
-  canvas.onclick=()=>{if(crew.length)land()};
-  return {go,stop,ready:()=>{photo('lantern').catch(()=>{});photo('lantern-lit').catch(()=>{})},seen:()=>crew.map(l=>{const H=l.wide*950/840;return {left:l.x-l.wide/2,right:l.x+l.wide/2,top:l.y-H/2,bottom:l.y+H/2}}),balloons:()=>balls.length}
+  canvas.onclick=()=>{if(lamp||cam)land()};
+  return {go,stop,ready:()=>{for(const n of ['lantern','lantern-lit','lantern-under'])photo(n).catch(()=>{})},seen:()=>{if(!lamp||lamp.over)return null;const s=seen(lamp),H=s.k*TALL;return {left:s.x-s.k/2,right:s.x+s.k/2,top:s.y-H/2,bottom:s.y+H/2}},balloons:()=>balls.length}
  })();
  newYear.flight=flight;
 
  // ---- Wishes for the year go up on three paper lanterns, and into the visitor's own calendar. They never leave this device in any other way.
  (()=>{
   const vow=$('#vow'),lamp=$('#lamp'),note=$('#lampNote'),panel=$('#remind'),row=$('#ideas'),keep=$('#keep'),which=$('#which'),kindle=$('#kindle'),SOME=3,SET=3;
-  const ideas=['Peace for everyone','Good health at home','See a new place','More time with friends','A job I love','Learn to swim','Less phone, more people','Say yes more often','Love that stays'];
-  let wishes=storage.read('wishes',[]).slice(-40),from=0,busy=false,sent=0,won=false,aloft=[];
+  const ideas=['Peace for everyone','Good health at home','See a new place','More time with friends','A job I love','Learn to swim','Say yes more often','Less phone, more people','Love that stays'];
+  const PEN='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5zM14.5 6l3.5 3.5"/></svg>';
+  let wishes=storage.read('wishes',[]).slice(-40),from=0,busy=false,sent=0,won=false;
   function suggest(){
-   row.innerHTML=Array.from({length:SOME},(_,i)=>'<button>'+ideas[(from+i)%ideas.length]+'</button>').join('');
-   $$('button',row).forEach(b=>b.onclick=()=>{vow.value=b.textContent;lamp.classList.add('written')})
+   row.innerHTML='<button class="own">'+PEN+'Write your own</button>'+Array.from({length:SOME},(_,i)=>'<button>'+ideas[(from+i)%ideas.length]+'</button>').join('');
+   const [own,...others]=$$('button',row);own.onclick=()=>{if(ideas.includes(vow.value))vow.value='';lamp.classList.toggle('written',!!vow.value.trim());pen()};
+   others.forEach(b=>b.onclick=()=>{vow.value=b.textContent;lamp.classList.add('written')})
   }
+  // Straight from the touch: only then does a phone bring up its keyboard.
+  function pen(){if(busy)return;vow.focus({preventScroll:true});vow.setSelectionRange(vow.value.length,vow.value.length)}
+  lamp.onclick=e=>{if(e.target===lamp)pen()};
   vow.oninput=()=>lamp.classList.toggle('written',!!vow.value.trim());
   const two=n=>String(n).padStart(2,'0'),stamp=(d,time)=>d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+'T'+time;
   // From the first of January, or from tomorrow if the year has begun, at nine in the morning until the year is over.
@@ -531,18 +559,16 @@ void main(){
    notice('Open the saved file to add the reminder.')
   };
   kindle.onclick=()=>{
-   if(sent===SET){sent=0;aloft=[];show();vow.focus({preventScroll:true});return}
+   if(sent===SET){sent=0;show();vow.focus({preventScroll:true});return}
    const text=vow.value.trim().replace(/\s+/g,' ');if(busy)return;if(!text){note.textContent='Write your wish first.';vow.focus();return}
    vow.blur();wishes.push(text);wishes=wishes.slice(-40);storage.write('wishes',wishes);sound(.7);from=(from+SOME)%ideas.length;
    // The first one lights the figure. There is time to write the others; after the third the way leads on.
    const next=()=>{vow.value='';lamp.classList.remove('written');sent++;won||=!lit.has('promise');suggest();show();light('promise',14000);if(sent===SET&&won){won=false;newYear.kit.onwards(5200)}};
    if(reduced)return void setTimeout(()=>{sky.fly();next();if(sent===SET)sky.show(6)}); // after the tap itself, which would call off the way on
    // The flame catches, the paper glows, and it leaves; the next one is waiting when the page comes back.
-   busy=true;lamp.classList.add('burning');lamp.parentNode.classList.add('aloft');$('#eve').classList.add('closer');ring('fire',.5);
+   busy=true;lamp.classList.add('burning');lamp.parentNode.classList.add('aloft');ring('fire',.5);
    setTimeout(()=>{
-    const box=lamp.getBoundingClientRect(),font=parseFloat(getComputedStyle(vow).fontSize);aloft.push({text,sky:sky.fly(.5,.2,true)});
-    flight.go(aloft,box,font,()=>{busy=false;lamp.classList.remove('burning');next();lamp.animate([{opacity:0,transform:'translateY(9%) scale(.92)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)'});if(document.activeElement===document.body&&newYear.at()==='promise')(lamp.hidden?kindle:vow).focus({preventScroll:true})});
-    lamp.classList.remove('burning')
+    const box=lamp.getBoundingClientRect(),font=parseFloat(getComputedStyle(vow).fontSize);flight.go({text,sky:sky.fly(.5,.2,true)},box,font,sent===SET-1,()=>{busy=false;lamp.classList.remove('burning');next();lamp.animate([{opacity:0,transform:'translateY(9%) scale(.92)'},{opacity:1,transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.3,1)'});if(document.activeElement===document.body&&newYear.at()==='promise')(lamp.hidden?kindle:vow).focus({preventScroll:true})})
    },1150)
   };
   $('#another').onclick=()=>{show();(sent===SET?keep:vow).focus({preventScroll:true})};
@@ -551,16 +577,17 @@ void main(){
  })();
 
  // ---- The last page: three things to take along. The first is a surprise until all four figures are lit: nothing before says that it is a calendar. Until then its button leads to the next figure.
- // Its maker and that of the recap video are fetched when they are asked for.
+ // Its maker and that of the vision board are fetched when they are asked for.
+ const vision=$('#makeRecap');$('img',vision).src='assets/newyear/keep-board.webp';const boardTile=()=>{const kept=storage.read('board',false);$('b',vision).textContent=kept?'Open your vision board':'Make a vision board';$('small',vision).textContent=kept?'Add to it all year long':'Your 2027 in photos and goals'};boardTile();document.addEventListener('deskleft',boardTile);
  const maker=(button,file)=>{button.onclick=async()=>{button.setAttribute('aria-busy',true);try{(await import('./'+file+'.js')).open(button)}catch{notice('This did not open. Check your connection and tap again.')}button.removeAttribute('aria-busy')}};
- const gift=$('#makeCalendar');maker(gift,'calendar');maker($('#makeRecap'),'recap');const unwrapGift=gift.onclick;gift.onclick=()=>lit.size===4?unwrapGift():newYear.go(newYear.kit.dark());
+ const gift=$('#makeCalendar');maker(gift,'calendar');maker(vision,'recap');const unwrapGift=gift.onclick;gift.onclick=()=>lit.size===4?unwrapGift():newYear.go(newYear.kit.dark());
  $('#makeYear').onclick=()=>makeCard();
  function unwrapped(open){
   const picture=$('img',gift),file='assets/newyear/keep-'+(open?'calendar':'surprise')+'.webp';if(picture.getAttribute('src')!==file)picture.src=file;gift.classList.toggle('locked',!open);
   $('b',gift).textContent=open?'Make your calendar':'A surprise for you';$('small',gift).textContent=open?'Your gift for lighting 2027':lit.size===4?'Opening…':'Light all four figures to open it: '+lit.size+' of 4'
  }
  let opening=0;
- acts.greet={leave(){clearTimeout(opening)},come(){
+ acts.greet={leave(){clearTimeout(opening)},come(){boardTile();
   const open=lit.size===4,first=open&&!storage.read('giftOpen',false);unwrapped(open&&!first);if(!first)return;
   // The first time it is opened before the visitor's eyes.
   clearTimeout(opening);opening=setTimeout(()=>{

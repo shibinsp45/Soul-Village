@@ -128,10 +128,15 @@ const track=(()=>{
    const t=now.currentTime,on=!now.paused;now.src=url;now.currentTime=t;now.addEventListener('loadedmetadata',()=>{if(Math.abs(now.currentTime-t)>1)now.currentTime=t},{once:true});if(on)now.play().catch(()=>{})
   },180)
  }
- async function change(src){
+ // `leave`: the old song belongs to the other village. It does not play on until the new one has arrived, it goes at once.
+ async function change(src,leave){
   if(holding||now.paused||now.ended||!name.has(now))return straight(src);
-  const ask=++turn;waiting=true;let end;
-  try{[,end]=await Promise.all([whole&&take(src),!soft&&it.melt?.(name.get(now)),faded])}catch{if(ask===turn)waiting=false;return false}
+  const ask=++turn;waiting=true;let end;leave&&=!here.has(src);
+  if(leave){
+   settle();const old=now,from=performance.now();
+   if(!soft)old.pause();else{const t=setInterval(()=>{if(ask!==turn||old!==now)return clearInterval(t);const q=Math.min(1,(performance.now()-from)/400);old.volume=level(old)*(1-q);if(q===1){clearInterval(t);old.pause()}},40)}
+  }
+  try{[,end]=await Promise.all([whole&&take(src),!soft&&!leave&&it.melt?.(name.get(now)),faded])}catch{if(ask===turn)waiting=false;return false}
   if(ask!==turn)return false;
   lay(next,src);next.volume=0;
   try{await next.play()}catch(e){if(ask!==turn)return false;if(e.name==='NotSupportedError')whole=false;return straight(src)}
@@ -153,8 +158,8 @@ const track=(()=>{
 })(),chime=new Audio('assets/star.mp3');
 // The village opens with this one, or with the song the visitor chose in Settings. Whoever comes to the carol first hears the first carol (carol.js).
 const WELCOME='wish';
-let musicName=storage.read('chosenSong',WELCOME),musicWanted=storage.read('playMusic',true),musicStarted=false;
-if(!songs.some(([id])=>id===musicName))musicName=WELCOME;
+let musicName=eve?(yearSong==='pages'?'recap':yearSong):storage.read('chosenSong',WELCOME),musicWanted=storage.read('playMusic',true),musicStarted=false;
+if(!eve&&!songs.some(([id])=>id===musicName))musicName=WELCOME;
 // On a phone the songs begin softly, under everything else; Settings makes them louder.
 track.volume=clamp(storage.read('volume',phone?.28:.44));$('#volume').value=track.volume*100;
 $('#fx').checked=storage.read('effects',true);
@@ -170,16 +175,16 @@ function radioUI(){
  const on=musicName==='skyshow'?'sky':musicName;$$('[data-track]').forEach(b=>{const id=b.dataset.track,mine=id===($('[data-track=pages]')&&yearSong==='pages'?'pages':on);b.classList.toggle('selected',mine);b.classList.toggle('onAir',id===on&&!mine);b.setAttribute('aria-pressed',String(mine))})
 }
 // A card greets whoever scratches it: a voice first, then the song its sender chose. Both come from this one player, because a phone lets only a player that a tap has started go on by itself.
-let speaking=false,spoken=false,sings='',voice='greeting';
-// A New Year card has fireworks and a cheer in place of the voice.
-function newGreeting(year=false){if(speaking)track.pause();speaking=spoken=false;sings='';voice=year?'newyear/hello':'greeting'}
+let speaking=false,spoken=false,sings='';
+// A New Year card has no voice: its song begins at once.
+function newGreeting(year=false){if(speaking)track.pause();speaking=false;spoken=year;sings=''}
 // True while someone who keeps the music off listens to their card, see #listen in cards.js.
 let onlyListening=false;
 // Asked for with every touch of the cover until it is heard.
 function greet(){
  if(!musicWanted||spoken)return;
  if(track.waiting)return;
- const begins=speaking?track.play():track.change('assets/'+voice+'.mp3');
+ const begins=speaking?track.play():track.change('assets/greeting.mp3');
  speaking=musicStarted=true;begins.then(ok=>{if(ok!==false)spoken=true},()=>{})
 }
 function singAfter(song){
@@ -188,9 +193,9 @@ function singAfter(song){
  sings=musicName=song;track.file(addressOf(song)).catch(()=>{});radioUI()
 }
 // `anew`: from its beginning, also when it is the song that plays. Tells whether it is heard.
-function playMusic(song=musicName,anew=false){
+function playMusic(song=musicName,anew=false,leave=false){
  speaking=false;musicStarted=true;musicWanted=true;musicName=song;storage.write('playMusic',!onlyListening);
- const file=addressOf(song),heard=anew||track.waiting||track.src!==file?track.change(file):track.play();radioUI();return heard.then(ok=>ok!==false,()=>false)
+ const file=addressOf(song),heard=anew||track.waiting||track.src!==file?track.change(file,leave):track.play();radioUI();return heard.then(ok=>ok!==false,()=>false)
 }
 const after=list=>list[(list.findIndex(([id])=>id===musicName)+1)%list.length][0],following=()=>eve?yearSong==='pages'?newYear.tune():after(yearSongs):after(songs);
 // The next song is fetched during the last seconds of this one. The songs of the New Year village flow into each other; those of Christmas end first. The carols follow their films.

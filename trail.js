@@ -84,7 +84,7 @@ function progressText(){
  $('#found').textContent=count+' / '+souvenirs.length;
  $('#unlock').textContent=!waiting?'Make a card':last?'Open my last card':'Open Santa’s card';
  $('#chest').setAttribute('aria-label',!waiting?'Open my card again':last?'Open my last card':'Open Santa’s card');
- $('#makeNote').textContent=eve?'Your friend breaks the seal and finds your picture and your wish.':earn?'Send it to a friend. When they open it, you earn the last card.':'Make it yours, then share it with someone you love.';
+ $('#makeNote').textContent=eve?'It opens like a letter: fireworks, your song and a picture that moves.':earn?'Send it to a friend. When they open it, you earn the last card.':'Make it yours, then share it with someone you love.';
  // The square says what the village is for, and offers one way in.
  const start=at===0,goal=$('#goal');goal.hidden=!start;advance.classList.toggle('start',start);$('span',advance).classList.toggle('button',start);
  goal.textContent=eligible?'You found every gift':count?count+' of '+souvenirs.length+' gifts found':'Find seven gifts to open Santa’s card';
@@ -315,7 +315,7 @@ addEventListener('resize',scrollScene);
 intro.onwheel=e=>{if(Math.abs(e.deltaY)>3)musicStart()};
 // Browsers allow music only after a tap, and a swipe is none. The first tap anywhere brings it, on the first screen too, and in the carol any key. Buttons for the music itself do their own work.
 for(const kind of ['pointerup','touchend','click','keydown'])addEventListener(kind,e=>{
- if(game.hidden&&book.hidden&&!pop.open&&(kind!=='keydown'||carol.here())&&!e.target.closest?.('#settings,#settingsButton,.carols'))musicStart()
+ if(game.hidden&&book.hidden&&!pop.open&&(kind!=='keydown'||carol.here())&&!e.target.closest?.('#settings,#settingsButton,.carols,#villages,#newYear button'))musicStart()
 },{capture:true,passive:true});
 addEventListener('keydown',e=>{
  if(eve||!game.hidden||pop.open||!book.hidden||e.target.matches('input,textarea,select,video'))return;
@@ -458,7 +458,7 @@ function openWish(note,code=''){
  const text=(value,most)=>typeof value==='string'?value.slice(0,most):'';
  // A card brings its reader to the village it was made in.
  if((note.theme===YEAR)!==eve)newYear.visit(note.theme===YEAR);
- return unwrap({to:text(note.to,30),from:text(note.name,30),message:text(note.wish,156),theme:colour(note.theme),song:note.song,photo:pictureNo(note.photo)},'receive',code)
+ return unwrap({to:text(note.to,30),from:text(note.name,30),message:text(note.wish,156),theme:colour(note.theme),song:note.song,photo:pictureNo(note.photo),...(typeof note.pic==='string'&&/^[A-Za-z0-9+/=]{100,200000}$/.test(note.pic)?{pic:note.pic}:{})},'receive',code)
 }
 // From the card into the village: past the carol, if there is one that has not been heard yet.
 function explore(){

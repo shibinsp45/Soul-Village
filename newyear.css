@@ -33,7 +33,7 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 /* Veli Ground, where the tree and the Pappanji stand. */
 #ground{position:absolute;inset:0;background:#04103c var(--veli,none) 50% 100%/cover;opacity:0;transition:opacity .5s}#eve:is([data-at=mela],[data-at=pappanji]) #ground{opacity:1}
 #eveSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-@media(max-aspect-ratio:9/10){#shore{background-image:var(--beach-tall,none);background-position:42% 100%}}
+@media(max-aspect-ratio:9/10){#shore{--top:#00103d;background-image:var(--beach-tall,none);background-position:42% 100%}}
 #eve:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#050b2ca6,transparent 26%,transparent 74%,#040823b8)}
 #eve[data-at=wheel] #shore,#eve[data-at=world] #shore,#eve[data-at=greet] #shore{filter:blur(7px) brightness(.62) saturate(1.1);scale:1.06}
 #nights,#eveNext,#eveOnward{z-index:1}
@@ -160,6 +160,7 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 #slips[hidden],#ideas[hidden]{display:none}
 #slips button,#ideas button{min-height:44px;padding:0 14px;border-radius:99px;font-size:15px;font-weight:650;background:#14206be8;color:#fff;box-shadow:inset 0 0 0 1.5px #8fa0f0}
 #slips button:hover,#ideas button:hover{background:#22319a}
+#ideas .own{display:inline-flex;align-items:center;gap:7px;background:#fff;color:#14206b;box-shadow:none}#ideas .own:hover{background:#e6eaff}
 #slips{flex-direction:column;align-items:center;width:100%}
 #slips .write{display:flex;width:min(360px,calc(100% - 32px));padding:4px;border-radius:99px;background:#fff3c4;box-shadow:0 6px 18px #0206226b}#slips .write:focus-within{outline:3px solid #fff;outline-offset:2px}
 #own{flex:1;min-width:0;min-height:44px;padding:0 6px 0 16px;border:0;outline:0;background:none;color:#2b1a3a;font-size:16px;font-weight:650}#own::placeholder{color:#6a5472;opacity:1}#slips #pin{flex:none;background:#2b1a6b;box-shadow:none;padding:0 18px}#slips #pin:hover{background:#40299a}
@@ -171,17 +172,21 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 #lamp:before{content:'';position:absolute;inset:0;background:url(assets/newyear/lantern-lit.webp) 50%/contain no-repeat;opacity:.42;transition:opacity .9s .25s;pointer-events:none}#lamp.burning:before{opacity:1}
 #lamp[hidden]{display:none}
 #vow{position:absolute;inset:27% 17% 28%;width:66%;border:0;background:none;resize:none;text-align:center;font:700 clamp(18px,2.9dvh,25px)/1.24 Yomogi,cursive;color:#2c0f04;padding:6px 4px;border-radius:10px;outline-offset:0}
-#vow::placeholder{color:#4a2413;opacity:1}
+#vow::placeholder{color:#2c0f04;opacity:1}
+/* An empty lantern shows where the wish is written. */
+#lamp{cursor:text}#lamp:not(.written,.burning) #vow:not(:focus){outline:2px dashed #46200fc7;background:#ffe6c426}
 #lamp:after{content:'';position:absolute;left:50%;bottom:3%;width:17%;height:17%;translate:-50% 0;border-radius:50% 50% 40% 40%/70% 70% 30% 30%;background:radial-gradient(60% 70% at 50% 74%,#fffdf0 0 20%,#ffd55e 48%,#ff8a2a00 74%);opacity:0;scale:.2;transform-origin:50% 100%;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
  #lamp.burning{animation:kindled 1.2s ease-in-out forwards}#lamp.burning:after{animation:flamecatch .7s ease-out forwards}
 }
 @keyframes flamecatch{to{opacity:1;scale:1}}
 @keyframes kindled{0%{filter:drop-shadow(0 18px 30px #04062390)}100%{filter:brightness(1.12) drop-shadow(0 0 40px #ff9a3dd0)}}
-/* On its way: the page makes room, the view comes a little nearer and then draws back. */
+/* On its way: the page makes room, and the view goes up after the lantern. */
 #soaring{position:absolute;inset:0;width:100%;height:100%}
 #promise>:not(#soaring){transition:opacity .5s,visibility .5s}#promise.aloft>:not(#soaring,#lamp.burning){opacity:0;visibility:hidden}#promise.aloft>#lamp:not(.burning){transition:none}
-:is(#shore,#eveSky){transform-origin:50% 62%}#eve.closer :is(#shore,#eveSky){scale:1.24;transition:scale 1.2s cubic-bezier(.45,0,.6,1)}#eve.farther :is(#shore,#eveSky){transition:scale 3.4s cubic-bezier(.3,.1,.2,1)}
+/* When the view goes up there is more sky above the picture: its upper edge once more, turned over, which soon passes into the night. */
+#shore{transform-origin:50% 62%}#shore:before,#shore:after{position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:100%}
+#shore:before{content:'';background:radial-gradient(circle,#fffc 0 .8px,#fff0 1.5px) 12% 88%/173px 211px,radial-gradient(circle,#cfdcffb0 0 .7px,#fff0 1.3px) 70% 40%/127px 149px,linear-gradient(#010824,#020c33 55%,var(--top,#001c56))}#shore:after{content:'';background:inherit;transform:scaleY(-1);-webkit-mask:linear-gradient(#000,#0006 6%,#0000 15%);mask:linear-gradient(#000,#0006 6%,#0000 15%)}
 /* Small messages lie at the lower left, beside the way on, where no page has anything. On the beach of a phone that place is taken: there it is between the logo and Settings. */
 .eve body>#toast{left:14px;translate:none;bottom:calc(3.4dvh + env(safe-area-inset-bottom));padding:5px 13px;font-size:13.5px;line-height:1.2;text-align:left;border-radius:14px}
 .eve body>#toast.high{left:50%;translate:-50%;top:22px;bottom:auto;max-width:calc(100vw - 172px);text-align:center}
@@ -207,9 +212,10 @@ html:not(.eve) :is(#eve,#tally27){display:none}
  #lamp{--w:31dvh;top:41.5%}
  #slips .ideas button{font-size:14.5px;padding:0 12px}
 }
+@media(max-width:400px){#ideas{gap:7px 6px;width:97vw}#ideas button{font-size:14px;padding:0 10px}#ideas .own{gap:5px}}
 @media(max-aspect-ratio:9/10) and (max-height:600px){#lamp{--w:26dvh;top:39.5%}#vow{font-size:16px;inset:22% 14% 26%;width:72%}#ideas button:nth-child(n+3){display:none}#globe{--g:min(88vw,42dvh)}#cities{grid-auto-columns:92px}.city{font-size:13px;padding-bottom:5px}.city img{height:44px}.city b{margin-top:3px}}
 
-/* The last page: a calendar, a recap video and a card, standing side by side; on an upright phone one above the other. */
+/* The last page: a calendar, a vision board and a card, standing side by side; on an upright phone one above the other. */
 #keeps{position:absolute;left:50%;top:53%;translate:-50% -50%;display:flex;gap:clamp(20px,3.4vw,54px);align-items:flex-start}
 #keeps button{--h:min(42dvh,25vw,400px);flex-direction:column;gap:clamp(12px,2dvh,20px);width:calc(var(--h)*.8 + 10px);padding:0;color:var(--cream);text-align:center;border-radius:14px}
 #keeps i{position:relative;display:block;height:var(--h);aspect-ratio:4/5;rotate:-2.5deg;transition:rotate .25s,translate .25s}#keeps button:nth-child(2) i{rotate:1.5deg}#keeps button:nth-child(3) i{rotate:-1deg}
@@ -222,7 +228,7 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 @media(max-width:740px) and (max-height:600px) and (min-aspect-ratio:1/1){.tale{left:53%;width:43vw}.tale h2{font-size:clamp(17px,3vw,24px)}.tale p{font-size:13.5px}}
 @media(max-height:600px) and (min-aspect-ratio:1/1){#keeps{top:56%}#keeps button{--h:46dvh}#keeps b{font-size:16px;white-space:nowrap}#keeps button{align-items:center}#keeps button:not(.locked) small{display:none}#keeps small{font-size:13.5px}}
 
-/* The makers of the calendar and the recap video, on the page of the card maker. */
+/* The makers of the calendar and the vision board, on the page of the card maker. */
 .desk{display:none}#make:not([data-desk=card])>:not(.desk){display:none}#make[data-desk=calendarDesk] #calendarDesk,#make[data-desk=recapDesk] #recapDesk{display:block}
 .desk>h2:focus{outline:0}.desk>p{margin:8px auto 0;max-width:44ch;text-wrap:balance}.desk .maker{margin-top:28px;align-items:start}
 .calLeaf{rotate:none}.calLeaf canvas{border-radius:4px;aspect-ratio:210/297;touch-action:pan-y;cursor:grab}
@@ -239,8 +245,9 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 .desk #calNote:empty{display:none}.desk [role=status]{margin:0;text-align:center;font-weight:600}.desk .small{margin:0;text-align:center}
 @media(min-width:701px){.desk .calLeaf canvas{display:block;margin:auto;width:min(100%,max(190px,(100dvh - 340px)*.707))}.desk .reel{width:min(100%,max(180px,(100dvh - 250px)*.5625));margin-inline:auto}.desk .reel canvas{width:100%}}
 @media(max-width:700px){.desk .preview{width:min(64vw,270px)}.fileLink{white-space:nowrap}}
-.reel canvas{aspect-ratio:9/16;cursor:auto}.reel{position:relative}#recapPlay{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:9%;border-radius:6px}#recapPlay svg{width:74px;height:74px;padding:19px;border-radius:50%;background:#0a1240c4;fill:#fff8e8;transition:opacity .2s,scale .2s}#recapPlay .halt,#recapPlay.on .go{display:none}#recapPlay.on .halt{display:block}#recapPlay.on svg{opacity:0}#recapPlay:is(:hover,:focus-visible) svg{opacity:1;scale:1.05}#recapPlay:hover{translate:none}
+.reel canvas{aspect-ratio:9/16;cursor:auto}.reel{position:relative}#recapPlay{position:absolute;inset:0;display:grid;place-items:end;place-content:end;padding:0 10px 10px;border-radius:6px}#recapPlay svg{width:52px;height:52px;padding:13px;border-radius:50%;background:#0a1240c4;fill:#fff8e8;transition:opacity .2s,scale .2s}#recapPlay .halt,#recapPlay.on .go{display:none}#recapPlay.on .halt{display:block}#recapPlay.on svg{opacity:0}#recapPlay:is(:hover,:focus-visible) svg{opacity:1;scale:1.05}#recapPlay:hover{translate:none}
 #recapPics{list-style:none;margin:6px 0 0;padding:0;width:100%;display:grid;gap:8px}#recapPics li{display:grid;grid-template-columns:48px minmax(0,1fr) 44px 44px;align-items:center;gap:6px}#recapPics canvas,#recapPics video{width:48px;height:60px;border-radius:6px;object-fit:cover;pointer-events:none}#recapPics input{margin:0;min-height:46px}#recapPics li label{grid-column:2/-1;display:flex;align-items:center;gap:12px;margin:0;white-space:nowrap}#recapPics [type=range]{flex:1;min-width:0;min-height:44px;padding:0;accent-color:#ffd27a}#recapPics button{width:44px;height:44px;font-size:1.4rem}#recapPics button:disabled{opacity:.3}#recapPics svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#recapPics i{width:48px;height:60px;border-radius:6px}#goalForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin:0}#goalForm[hidden],#goalIdeas[hidden]{display:none}#goalForm .button{min-height:48px}#goalIdeas{display:flex;flex-wrap:wrap;gap:8px}#goalIdeas button{min-height:44px;padding:0 14px;border-radius:99px;font-size:.98rem;font-weight:600;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80}#goalIdeas button:before{content:'+ '}#recapCount{font-size:.95rem;font-weight:600;text-align:left}.asFilm{display:grid;gap:14px;margin-top:6px;padding-top:18px;border-top:1px solid #ffffff33}#recapDesk .textBtn{justify-self:center;min-height:44px}#recapDesk .button.full{width:100%;justify-content:center}#recapDesk [aria-busy]{opacity:.7}
 #recapBar{width:100%;height:8px;accent-color:var(--gold,#ffd27a)}.desk #recapNote:empty{display:none}
 #pop.recapDone video{display:block;width:auto;max-width:100%;height:min(56dvh,560px);aspect-ratio:9/16;margin:14px auto;border-radius:12px;background:#0a1240}
 /* The list of all places, opened from 2027 in the bar. */
@@ -250,28 +257,49 @@ html:not(.eve) :is(#eve,#tally27){display:none}
 .list27 b{font:700 1.5rem/1 var(--figure);color:#6f7cc4}.list27 b.lit{color:#ffd98d;text-shadow:0 0 12px #ff9a3d}
 @media(max-height:600px){#pop.places #modal{padding-top:14px}#pop.places #modal h2{font-size:1.4rem;margin-bottom:4px}.list27 button{min-height:44px}
  @media(min-width:600px){#pop.places{width:min(92vw,680px)}.list27{grid:repeat(5,auto)/1fr 1fr;grid-auto-flow:column}}}
-/* The New Year card as a letter, see letter.js. The stage and everything on it is measured by its width, --w. */
-#pop.mail{--w:min(92vw,430px,(92dvh - 194px)*.68);width:min(92vw,max(var(--w),340px));background:linear-gradient(#050a2c,#111e63 58%,#0a1240 92%);color:#fff;overflow:hidden auto}#pop.mail #modal{padding:0 0 14px}
-#pop.mail .close{position:absolute;right:10px;top:10px;margin:0;background:#0b1346b8;color:#fff}
-.post27{position:relative;width:var(--w);height:calc(var(--w)/.68);margin:0 auto;overflow:hidden;isolation:isolate}
+/* The New Year card as a letter, see letter.js: a night over the whole screen. --h is the height of the card, as tall as a story; the box and the envelope are measured by --w. */
+#pop.mail{--foot:118px;--room:calc(100dvh - var(--foot));--h:min(var(--room) - 16px,94vw*16/9,900px);--w:min(92vw,430px,(var(--room) - 16px)*.68);inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none;background:linear-gradient(#050a2c,#111e63 58%,#0a1240 92%);color:#fff;overflow:hidden}
+#pop.mail #modal{position:relative;height:100%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden}
+#pop.mail .close{position:absolute;right:10px;top:10px;margin:0;z-index:9;background:#0b1346d9;color:#fff}
+#pop.mail .lights{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#pop.mail .lights.front{z-index:6}
+.spot27{position:absolute;z-index:2;left:50%;top:calc((var(--room) - var(--h))/2);height:var(--h);width:calc(var(--h)*.5625);translate:-50%;pointer-events:none}
+.card27{position:absolute;inset:0;transform-origin:50% 0;border-radius:calc(var(--h)*.008);box-shadow:0 calc(var(--h)*.018) calc(var(--h)*.05) #01041bb3}
+#pop.mail #revealArt:focus{outline:0}.foot27{transition:opacity .25s}.post27[data-step=open]~.foot27{opacity:0}#pop.mail #revealArt{display:block;width:100%;height:100%;aspect-ratio:auto;border-radius:inherit;box-shadow:none}
+.card27 .live,.preview .live{position:absolute;left:4.444%;top:2.5%;width:91.112%;height:65.105%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.post27{position:relative;flex:none;width:var(--w);height:calc(var(--w)/.68);margin:auto auto calc((var(--room) - var(--w)/.68)/2);isolation:isolate}
 .post27::after{content:"";position:absolute;z-index:-1;left:12%;right:12%;bottom:1.5%;height:7%;border-radius:50%;background:radial-gradient(closest-side,#01041bd9,#01041b00)}
-.post27>*{position:absolute}.post27 img,.post27 canvas{display:block}.post27 .lights{inset:0;width:100%;height:100%;z-index:-1;-webkit-mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
-#modal .post27 img{width:100%;margin:0;pointer-events:none}#modal .post27 .box{left:50%;bottom:4%;width:auto;height:79%;max-width:none;translate:-50%}
-.post27:not([data-step=box],[data-step=out]) .lights{z-index:1}.post27 .glow{inset:0;z-index:-2;background:radial-gradient(50% 30% at 50% 66%,#4262e0 0,#4262e066 50%,#4262e000 100%)}
-.post27 .env{left:8%;top:32.2%;width:84%;aspect-ratio:900/560;visibility:hidden;z-index:2;filter:drop-shadow(0 calc(var(--w)*.03) calc(var(--w)*.04) #01041b8c)}
+.post27>*{position:absolute}.post27 img{display:block}
+#modal .post27 img{width:100%;margin:0;pointer-events:none}#modal .post27 .box{left:50%;bottom:2%;width:auto;height:90%;max-width:none;translate:-50%}
+.post27 .glow{inset:-10% -40%;z-index:-2;background:radial-gradient(38% 30% at 50% 62%,#4262e0 0,#4262e066 50%,#4262e000 100%)}
+.post27 .env{left:8%;top:32.2%;width:84%;aspect-ratio:900/560;visibility:hidden;z-index:2;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+.post27 .env::before{content:"";position:absolute;inset:6% 2% -5%;border-radius:12px;background:#01041b8c;filter:blur(calc(var(--w)*.035))}
 .post27 .back>*{position:absolute;left:0;top:0;width:100%}#modal .post27 .back .open{top:auto;bottom:99.6%;transform-origin:50% 100%;visibility:hidden}#modal .post27 .back .flap{transform-origin:50% 0}
+.post27 .back .slot{left:-150%;top:auto;bottom:1%;width:400%;height:1000%;overflow:hidden;pointer-events:none}.slot .card27{visibility:hidden;will-change:transform}
 .post27 .front img{position:absolute;inset:0}#modal .post27 .address{position:absolute;left:9%;right:37%;top:30%;margin:0;color:#17235f;text-align:left;font:400 calc(var(--w)*.045)/1.15 "Caveat Brush",Yomogi,cursive}
 .address>*{display:block}.address b{font-weight:400;font-size:calc(var(--w)*.088);line-height:1.05;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.address small{font-size:calc(var(--w)*.05);margin-top:calc(var(--w)*.012);color:#8a5410}
 .post27 .back .seal{left:50%;top:60%;width:19%;aspect-ratio:1;translate:-50% -50%;filter:drop-shadow(0 calc(var(--w)*.008) calc(var(--w)*.012) #3a1f0499)}.post27 .half0{clip-path:polygon(0 0,56% 0,44% 24%,57% 46%,42% 70%,53% 100%,0 100%)}.post27 .half1{clip-path:polygon(56% 0,44% 24%,57% 46%,42% 70%,53% 100%,100% 100%,100% 0)}
-#pop.mail #revealArt{left:-2.38%;top:-55.2%;width:104.76%;height:auto;aspect-ratio:4/5;visibility:hidden;transform-origin:50% 0;border-radius:calc(var(--w)*.012);box-shadow:0 calc(var(--w)*.03) calc(var(--w)*.09) #01041bb3}
-#modal #letter{inset:0;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 0 6%;border-radius:0;z-index:5}
-#letter span{padding:12px 22px;border-radius:99px;background:var(--gold,#ffd27a);color:#17184f;font:700 1.02rem/1.2 Urbanist,sans-serif;box-shadow:0 6px 20px #01041b80;transition:opacity .2s}.post27:not([data-step=box],[data-step=seal]) #letter span{opacity:0}
-#letter:focus-visible{outline:0}#letter:focus-visible span{outline:3px solid #fff;outline-offset:3px}
-#pop.mail #modal .revealNote{margin:14px 18px 8px;color:#e4e9ff;font-size:1.05rem;font-weight:600;text-wrap:balance}#pop.mail .actions{padding:0 12px;gap:4px 12px}#pop.mail .actions .textBtn{color:#fff;margin:0}#pop.mail #modal .button{background:var(--gold,#ffd27a);color:#17184f}
-@media(prefers-reduced-motion:no-preference){.post27[data-step=box] .box{animation:nod 4.2s 1.2s infinite}.post27[data-step=out] .box{animation:post .32s}.post27[data-step=seal] .seal{animation:press 1.9s .5s infinite}}
-@keyframes nod{0%,16%,to{transform:none}4%{transform:rotate(-1.1deg)}8%{transform:rotate(1deg)}12%{transform:rotate(-.5deg)}}@keyframes post{40%{transform:scale(1.025,.975)}}@keyframes press{30%{transform:scale(1.07)}60%{transform:none}}
-@media(max-height:560px) and (min-aspect-ratio:1/1){#pop.mail{--w:calc(92dvh*.68);width:max-content}#pop.mail #modal{display:grid;grid-template:1fr auto auto 1fr/auto minmax(210px,300px);padding:0}.post27{grid-area:1/1/5/2}#pop.mail #modal .revealNote{grid-area:2/2;margin:0 18px 12px}#pop.mail .actions{grid-area:3/2;flex-direction:column}}
+/* The whole screen is the button. Nothing lies on the letter box: one line below it says what to do. */
+#modal #letter{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;z-index:5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tapLine{display:none;min-height:44px;align-items:center;padding:0 14px;color:var(--gold,#ffd27a);font:700 1.45rem/1.2 Urbanist,sans-serif}.post27[data-step=box]~.foot27 .tapLine{display:flex}.post27[data-step=box]~.foot27 .actions{display:none}
+#letter:focus-visible{outline:0}@media(hover:hover){#letter:focus-visible~.foot27 .tapLine{border-radius:99px;outline:3px solid #fff;outline-offset:3px}}
+.foot27{position:relative;z-index:6;pointer-events:none;flex:none;box-sizing:border-box;width:100%;height:var(--foot);padding:0 14px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pop.mail #modal .revealNote{margin:0 0 4px;color:#e4e9ff;font-size:1.1rem;font-weight:600;line-height:1.3;text-wrap:balance}.foot27 .actions{margin:0;padding:0}.foot27 button{pointer-events:auto}#pop.mail .actions .textBtn{color:#fff;margin:0;min-height:44px}.post27:not([data-step=box])~.foot27 #instant{opacity:.75}
+/* With the card out: two ways to pass it on, and two quieter ones below them. */
+#pop.mail #modal .done .revealNote{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.done .actions{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:min(100%,400px)}#pop.mail #modal .done .button{margin:0;min-height:50px;padding:0 6px;justify-content:center;font-size:clamp(.9rem,4.1vw,1.03rem);white-space:nowrap;background:var(--gold,#ffd27a);color:#17184f;box-shadow:none}#pop.mail #modal .done .button.plain{background:#ffffff1f;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffffb3}
+.done .textBtn{justify-self:center;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.post27[data-step=box] .box{animation:nod 4.2s 1.2s infinite}.tapLine{animation:tap27 2.1s ease-in-out infinite}.post27[data-step=out] .box{animation:post .32s}}
+@keyframes tap27{50%{opacity:.55}}@keyframes nod{0%,16%,to{transform:none}4%{transform:rotate(-1.1deg)}8%{transform:rotate(1deg)}12%{transform:rotate(-.5deg)}}@keyframes post{40%{transform:scale(1.025,.975)}}
+/* A phone on its side: the buttons stand beside the card. */
+@media(max-height:560px) and (min-aspect-ratio:1/1){#pop.mail{--foot:0px}#pop.mail .spot27,#pop.mail .post27{left:calc(50% - 130px)}#pop.mail .post27{left:-130px}.foot27{position:absolute;right:max(16px,50% - 330px);top:0;width:230px;height:100%}.done .actions{grid-template-columns:1fr}}
 /* The pictures of the card in the card maker. */
 .scenes{border:0;padding:0;margin:0 0 4px;min-width:0}.scenes:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,56px));gap:7px}.scenes legend{padding:0;margin-bottom:8px;font-weight:600}
 .scenes label{position:relative;margin:0;display:block;aspect-ratio:1}.scenes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.scenes i{display:block;height:100%;border-radius:10px;background:url(assets/newyear/letter/all.webp) calc(var(--n)*20%) 0/600% 100%;box-shadow:0 0 0 1px #ffffff3d}
+.scenes.seven:not([hidden]){grid-template-columns:repeat(7,minmax(0,56px));gap:6px}.scenes [hidden]{display:none}#ownCard{margin:0 0 14px}#ownCard[hidden]{display:none}#ownCard .button{display:inline-flex;align-items:center;min-height:46px;margin:0;padding:0 20px;font-size:1rem;position:relative;cursor:pointer}#ownCard input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}#ownCard label:has(:focus-visible){outline:3px solid var(--gold,#ffd27a);outline-offset:3px}#ownCard small:empty{display:none}
+#artwork[height="1920"]{aspect-ratio:9/16;border-radius:8px}@media(max-width:700px){#make.tall .preview{width:min(56vw,230px)}}
+/* The story of the card: the same night over the whole screen, no window on top of a window. */
+#pop.story27{inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;box-shadow:none;background:linear-gradient(#050a2c,#111e63 58%,#0a1240 92%);color:#fff}#pop.story27 #modal{box-sizing:border-box;min-height:100%;padding:24px 20px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pop.story27 .close{position:absolute;right:10px;top:10px;margin:0;z-index:9;background:#0b1346d9;color:#fff}#pop.story27 #modal :is(h2,p){color:#fff;margin:0 0 10px}#pop.story27 h2{padding:0 34px}#pop.story27 :is(video,img){display:block;width:auto;max-width:100%;height:calc(100dvh - 252px);min-height:200px;aspect-ratio:9/16;margin:0 auto 14px;border-radius:6px;background:#0a1240;object-fit:contain}#pop.story27 .actions{margin:0 0 6px}#pop.story27 .textBtn{color:#fff}
+@media(max-height:480px){#pop.story27 :is(video,img){height:calc(100dvh - 40px);position:absolute;left:24px;top:20px;margin:0}#pop.story27 #modal:has(video,img){padding-left:calc(56dvh + 40px)}}
+#storyBar{display:block;width:min(100%,280px);height:8px;margin:18px auto;accent-color:#c8912b}
 .scenes input:checked+i{outline:3px solid var(--gold,#ffd27a);outline-offset:2px}.scenes input:focus-visible+i{outline:3px solid #fff;outline-offset:3px}

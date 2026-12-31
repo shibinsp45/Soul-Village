@@ -30,11 +30,26 @@ const allImages=firstView.then(()=>Promise.all(['santa','tree','deer','snowman',
 // A lost font leaves plainer lettering, never an unopened card.
 const ready=Promise.all([allImages,...['96px Waterfall','700 17px Fraunces','700 48px Urbanist','62px "Zen Loop"','44px Yomogi'].map(f=>document.fonts.load(f).catch(()=>{}))]);
 let theme=0;
-const userCard=()=>({to:$('#to').value.trim(),from:$('#from').value.trim(),message:$('#message').value.trim()||(eve?suggestedYear:'Wishing you a very merry Christmas and a happy New Year!'),theme:eve?YEAR:theme,song:$('#song').value,...(eve?{photo:cardPicture}:{})});
-// The six pictures of the New Year card, small, under its preview.
-let cardPicture=0;
-$('.scenes').insertAdjacentHTML('beforeend',cardPictures.map((name,i)=>'<label><input type="radio" name="scene" value="'+i+'" aria-label="'+name+'"><i style="--n:'+i+'"></i></label>').join(''));
-const showScene=()=>{$('.scenes b').textContent=cardPictures[cardPicture];$$('.scenes input').forEach((e,i)=>e.checked=i===cardPicture)};showScene();
+const userCard=()=>({to:$('#to').value.trim(),from:$('#from').value.trim(),message:$('#message').value.trim()||(eve?suggestedYear:'Wishing you a very merry Christmas and a happy New Year!'),theme:eve?YEAR:theme,song:$('#song').value,...(eve?{photo:cardPicture,...(cardPicture===OWN&&ownPhoto?{pic:ownPhoto}:{})}:{})});
+// The pictures of the New Year card, small, under its preview. The visitor's own photo joins them once there is one; it is remembered on this phone.
+let cardPicture=0,ownPhoto=storage.read('cardPhoto',''),photoStays=false;
+$('.scenes').insertAdjacentHTML('beforeend',cardPictures.map((name,i)=>'<label'+(i===OWN?' hidden':'')+'><input type="radio" name="scene" value="'+i+'" aria-label="'+name+'"><i style="--n:'+i+'"></i></label>').join(''));
+$('.scenes').insertAdjacentHTML('afterend','<div class="ownPics" id="ownCard" hidden><label class="button plain"><input type="file" id="cardPhoto" accept="image/*"><span></span></label><small role="status"></small></div>');
+const showScene=()=>{
+ if(cardPicture===OWN&&!ownPhoto)cardPicture=0;$('.scenes b').textContent=cardPictures[cardPicture];const tiles=$$('.scenes label'),own=tiles[OWN];tiles.forEach((e,i)=>$('input',e).checked=i===cardPicture);
+ own.hidden=!ownPhoto;$('.scenes').classList.toggle('seven',!!ownPhoto);if(ownPhoto)$('i',own).style.background='center/cover url(data:image/jpeg;base64,'+ownPhoto+')';
+ $('#ownCard span').textContent=ownPhoto?'Change my photo':'Use my own photo';$('#ownCard small').textContent=cardPicture!==OWN?'':photoStays?'Your photo is in the video and the picture you share. The link shows the 2027 fireworks in its place.':'Whoever has the link to the card sees your photo.'
+};showScene();
+// The photo is cut to the shape of the card and made small enough to travel with it.
+$('#cardPhoto').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;const says=$('#ownCard span');says.textContent='Opening…';
+ try{
+  const {picture}=await import('./keep.js'),from=await picture(file,1600),shape=PW/PH,wide=Math.min(from.width,from.height*shape),high=wide/shape;let size=820,quality=.8,text;
+  do{const c=makeCanvas(size*shape,size,g=>{g.imageSmoothingQuality='high';g.drawImage(from,(from.width-wide)/2,(from.height-high)*.4,wide,high,0,0,g.canvas.width,g.canvas.height)});text=c.toDataURL('image/jpeg',quality).split(',')[1];quality-=.1;if(quality<.45){quality=.7;size-=160}}while(text.length>110000&&size>300);
+  ownPhoto=text;cardPicture=OWN;storage.write('cardPhoto',text)
+ }catch{notice('This photo could not be opened. Try a JPEG or PNG.')}
+ showScene();storeCard();prepare()
+});
 $('.scenes').onchange=e=>{cardPicture=pictureNo(e.target.value);showScene();storeCard();prepare()};
 // Each village has a card of its own in the maker, and keeps it.
 const suggested=$('#message').defaultValue,suggestedYear='May 2027 bring you good health, good people and good news.';
@@ -46,8 +61,8 @@ function dressMaker(){
  if(mine&&!eve)theme=mine.theme===3&&!goldOpened||mine.theme===YEAR?0:colour(mine.theme);
  if(eve)cardPicture=pictureNo(mine?.photo);showScene();
  $('#make h2').textContent=eve?'Your New Year card':'Your Christmas card';$('#make label:has(#message)').firstChild.textContent=eve?'Your New Year wish':'Your Christmas wish';
- $('#order').textContent=eve?'They hear fireworks as it opens, then this song.':'They hear a Christmas greeting while they scratch, then this song.';
- $('#artwork').setAttribute('aria-label',(eve?'New Year':'Christmas')+' card preview');$('#make .colours').hidden=eve;$('#make .scenes').hidden=!eve;$('#film').hidden=eve;progressText()
+ $('#order').textContent=eve?'This song starts as they open the letter.':'They hear a Christmas greeting while they scratch, then this song.';
+ $('#artwork').setAttribute('aria-label',(eve?'New Year':'Christmas')+' card preview');$('#make .colours').hidden=eve;$('#make .scenes').hidden=$('#ownCard').hidden=!eve;$('#make').classList.toggle('tall',eve);$('#film').hidden=eve;progressText()
 }
 dressMaker();
 function wrap(g,text,max){
@@ -88,7 +103,10 @@ function design(canvas,data){
  g.drawImage(img,540-w/2,933,w,h);
  write('@buildwithsoulx',1272,'700 31px Urbanist',style.ink,340);
 }
-function drawCard(){const data=userCard();(ofYear(data)?ready.then(()=>letterReady(data)):ready).then(()=>design($('#artwork'),userCard()))}
+function drawCard(){const data=userCard();(ofYear(data)?ready.then(()=>letterReady(data)):ready).then(()=>{const card=userCard();design($('#artwork'),card);if(ofYear(card))moveMaker(card);else $('#artwork').height=1350,design($('#artwork'),card)})}
+// The preview in the maker moves like the card itself. It begins anew only when another picture is chosen.
+let inMotion='';
+function moveMaker(card){const box=$('#make .preview'),now=view(card);if(inMotion===now&&$('.live',box))return;inMotion=now;enliven(box,card,now.place.still)}
 // The row of card colours in the card maker and the invitation. Gold opens when a friend joins.
 function colourPicker(panel,current,choose){
  const unlocked=gold||goldOpened,row=$('.themes',panel),name=$('b',panel);
@@ -112,7 +130,7 @@ function refreshThemes(){
 // The link is made ready while the card is written, so that it is there before the first tap.
 let soon=0;
 function prepare(){clearTimeout(soon);soon=setTimeout(()=>{if($('#from').value.trim())keepCard(shareData(userCard()).card)},700)}
-function storeCard(){storage.write(eve?'yearCard':'card',userCard());drawCard()}
+function storeCard(){const {pic,...card}=userCard();storage.write(eve?'yearCard':'card',card);drawCard()}
 // Once something is written the card is kept, so its link is ready before the first tap.
 $$('#make>.maker :is(input,textarea)').forEach(el=>{el.oninput=storeCard;el.onchange=prepare});
 // The song is heard as soon as it is chosen, unless music is turned off.
@@ -173,15 +191,15 @@ function goldCover(g,from=''){
 async function unwrap(data,mode,code=''){
  await ready;
  const year=ofYear(data),kind=year?'New Year':'Christmas',joy=year?'Happy New Year':'Merry Christmas';
- if(year){await Promise.all([letterReady(data),envelopeReady()]);dialog(letterPage(),'mail')}
+ if(year){if(musicWanted)track.file(addressOf(songOf(data.song,YEAR))).catch(()=>{});await Promise.all([letterReady(data),envelopeReady()]);dialog(letterPage(),'mail')}
  else dialog('<div class="reveal"><canvas id="revealArt" width="1080" height="1350" aria-label="Your '+kind+' card"></canvas><canvas id="foil" tabindex="0" role="button" aria-label="Reveal your '+kind+' card" width="540" height="675"></canvas></div><p class="revealNote" aria-live="polite"></p><div class="actions"><button id="instant" class="textBtn">Reveal without scratching</button></div>','card');
  const artwork=$('#revealArt'),cover=$(year?'#letter':'#foil'),note=$('.revealNote');
  // However a friend's card is closed, the visit goes on from there.
  if(mode==='receive')backTo=explore;
  design(artwork,data);artwork.setAttribute('aria-label',joy+(year?' 2027':'')+(data.to?' '+data.to:'')+'. '+data.message+(data.from||!year?' From '+(data.from||'Santa'):''));
- let done=false,sung=false;const sing=()=>{if(!sung){sung=true;singAfter(songOf(data.song,data.theme))}};
+ let done=false,sung=false;const sing=()=>{if(sung)return;sung=true;const song=songOf(data.song,data.theme);if(!year)singAfter(song);else if(musicWanted)playMusic(song,true,true)};
  // A computer allows sound with the first press, a phone when the finger is lifted.
- newGreeting(year);for(const kind of ['pointerdown','pointerup','touchend','click','keydown'])cover.addEventListener(kind,greet);
+ newGreeting(year);if(!year)for(const kind of ['pointerdown','pointerup','touchend','click','keydown'])cover.addEventListener(kind,greet);
  function reveal(){
   if(done)return;done=true;sing();
   if(mode==='gift'){
@@ -193,6 +211,7 @@ async function unwrap(data,mode,code=''){
   if(mode==='receive')thankSender(code);
   if(!year){cover.classList.add('gone');cover.tabIndex=-1;cover.setAttribute('aria-hidden','true');sound();burst(artwork)}
   note.textContent=mode==='preview'?'Your card is ready to send.':joy+(data.to?', '+data.to:'')+'!';
+  if(year)return afterLetter(data,mode,artwork);
   const row=$('.actions',modal);row.innerHTML='<button id="continue" class="button"></button><button id="saveReceived" class="textBtn">Save image</button>';
   const main=$('#continue'),more=(label,go)=>{const b=document.createElement('button');b.className='textBtn';b.textContent=label;b.onclick=go;row.append(b)};
   $('#saveReceived').onclick=()=>downloadCanvas(artwork,fileName(data)+'.png');
@@ -203,7 +222,7 @@ async function unwrap(data,mode,code=''){
   main.focus({preventScroll:true})
  }
  if(year){
-  const to=data.to||'you',by=data.from||'a friend',letter=openLetter({breaks:sing,opened:reveal});$('.address b').textContent=to;$('.address small').textContent='from '+by;
+  const to=data.to||'you',by=data.from||'a friend',letter=openLetter({begins:sing,opened:reveal,moving:enliven($('.card27'),data,0,true)});$('.address b').textContent=to;$('.address small').textContent='from '+by;
   note.textContent=mode==='preview'?'This is how '+(data.to||'your friend')+' gets it.':(data.to?data.to+', a':'A')+' letter from '+by;$('#instant').onclick=letter.atOnce;cover.focus({preventScroll:true});return
  }
  const foil=cover,g=foil.getContext('2d',{willReadFrequently:true});let prev=null;goldCover(g,data.from);
@@ -225,6 +244,39 @@ async function unwrap(data,mode,code=''){
  // A plain mouse click, a key press or a screen reader opens the whole card at once.
  foil.onclick=e=>{if(e.detail===0||byMouse&&stroke<3)reveal()};
  foil.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();reveal()}}
+}
+// What a New Year card offers once it is out. A friend passes it on or makes their own; whoever made it sends it.
+function afterLetter(data,mode,artwork){
+ const row=$('.actions',modal),mine=mode==='preview',button=(label,look,go,id)=>{const b=document.createElement('button');b.className=look;b.textContent=label;b.onclick=go;if(id)b.id=id;row.append(b);return b},own=()=>{backTo=null;makeCard()};
+ row.replaceChildren();$('.foot27').classList.add('done');
+ const story=()=>toStory(data,mine&&$('#from').value.trim()?shareData(data):null);
+ if(mine){button('Share my card','button',()=>{if($('#from').value.trim())return shareDialog(data);closePop();myCard()},'continue');button('Share on Instagram','button plain',story,'toStory')}
+ else{button('Share on Instagram','button',story,'toStory');button('Share yours','button plain',own,'shareYours')}
+ button('Save image','textBtn',()=>downloadCanvas(artwork,fileName(data)+'.png'),'saveReceived');
+ if(mine)button('Edit','textBtn',closePop);else button('Explore the village','textBtn',explore,'continue');
+ // The card itself is read out first.
+ artwork.tabIndex=-1;artwork.focus({preventScroll:true})
+}
+// The card as a video for a story, with its picture moving and its song. Made on this phone; the last one is kept while the page is open.
+let story=null;
+async function toStory(data,details){
+ if(/Instagram|FBAN|FBAV|FB_IAB/.test(navigator.userAgent)){dialogOver('<h2>Open this page in your browser</h2><p>Instagram and Facebook cannot save a video from here. Tap the three dots at the top, then “Open in browser”.</p><button class="button" id="copyAddress">Copy the address</button>','');$('#copyAddress').onclick=async()=>{try{await copyText(details?linkOf(details):location.href);notice('Address copied.')}catch{notice('Copy the address from the top of the page.')}};return}
+ const same=JSON.stringify(data);
+ if(story?.same!==same){
+  dialogOver('<h2>Making your story</h2><p>Your card as a video, with its song.</p><progress id="storyBar" max="1" value="0" aria-label="Making the video"></progress><button class="textBtn" id="storyStop">Cancel</button>','story27');
+  const bar=$('#storyBar'),job={get stopped(){return !bar.isConnected},tell(v){bar.value=v}};$('#storyStop').onclick=closePop;let file;
+  try{const {filmOf}=await import('./recap.js');file=await filmOf(await cardFilm(data),job)}catch{}
+  if(job.stopped)return;
+  // A browser that cannot make videos gets the picture.
+  story={same,file:file||imageFile(picture(data),'New-Year-card.jpg','image/jpeg',.93).file}
+ }else dialogOver('','story27');
+ const {file}=story,film=/^video/.test(file.type),share=!!navigator.canShare?.({files:[file]}),url=URL.createObjectURL(file);
+ modal.innerHTML='<h2>Your story is ready</h2>'+(film?'<video id="storyFilm" muted autoplay loop playsinline controls></video>':'<img id="savePicture" alt="Your card">')+'<div class="actions">'+(share?'<button class="button" id="storyPost">Post it</button><button class="textBtn" id="storySave">':'<button class="button" id="storySave">')+'Save the '+(film?'video':'picture')+'</button></div><p class="small">'+(share?'Pick Instagram, then Story.':'Then add it to your story on Instagram.')+'</p>';
+ const shown=$('#storyFilm,#savePicture');shown.src=url;if(film){shown.muted=true;shown.play().catch(()=>{})}
+ // The link goes along on the clipboard, for the link sticker.
+ const link=()=>{if(details)copyText(linkOf(details)).then(()=>notice('Link copied too. Add it to your story as a link sticker.'),()=>{})};
+ if(share)$('#storyPost').onclick=async()=>{link();if(!await phoneMenu(file))downloadFile(file)};$('#storySave').onclick=()=>{link();downloadFile(file)};
+ pop.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),30000),{once:true})
 }
 $('#preview').onclick=()=>{hush();unwrap(userCard(),'preview')};
 const icons={
@@ -248,18 +300,22 @@ function cardFromLink(text){
 }
 // Short links. Each card is kept once under its own random name, so writing the next one never changes a card already sent.
 const kept=new Map(storage.read('sent',[]));
-const sending=new Map();
+const sending=new Map(),without=new Set();
 const newName=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
 // A shared tree is kept the same way: its decorations stand in place of the wish, under a colour that no card has. It carries no code.
 const TREE=9;
 function keepCard(card){
- const same=JSON.stringify(card),tree=card.theme===TREE;
+ const same=JSON.stringify(card.pic?{...card,pic:card.pic.length+card.pic.slice(-60)}:card),tree=card.theme===TREE;
  if(kept.has(same))return kept.get(same);
  let entry=sending.get(same);if(!entry)sending.set(same,entry={id:newName()});
  // The code of whoever sends it goes along, see thankSender in trail.js.
- return entry.reply??=(tree||invitation?Promise.resolve():api().catch(()=>{})).then(()=>office('send',{id:entry.id,card:invitation&&!tree?{...card,code:invitation.code}:card})).then(ok=>{
+ return entry.reply??=(tree||invitation?Promise.resolve():api().catch(()=>{})).then(async()=>{
+  const whole=invitation&&!tree?{...card,code:invitation.code}:card;if(await office('send',{id:entry.id,card:whole}))return true;
+  // While the rules of the database do not know photos, the card goes without it, and the maker says so.
+  if(!card.pic)return false;const {pic,...plain}=whole;if(!await office('send',{id:entry.id,card:plain}))return false;without.add(same);photoStays=true;showScene();return true
+ }).then(ok=>{
   if(!ok)return '';
-  kept.set(same,entry.id);sending.delete(same);storage.write('sent',[...kept].slice(-40));return entry.id
+  kept.set(same,entry.id);sending.delete(same);storage.write('sent',[...kept].filter(([k])=>!without.has(k)).slice(-40));return entry.id
  }).catch(()=>'').finally(()=>entry.reply=null)
 }
 const inside=address=>new URL(address,location.origin+location.pathname).href;
@@ -279,7 +335,7 @@ function linkOf(details){
 }
 // A card on its way out. While the post office cannot be reached, its link holds the whole card.
 function shareData(data){
- return {get url(){const url=new URL(location.pathname,location.origin);url.hash='c='+cardInLink(data,invitation?.code);return url.href},card:{name:data.from||(ofYear(data)?'A friend':'Santa'),to:data.to,wish:data.message,theme:data.theme},song:songOf(data.song,data.theme),...(ofYear(data)?{photo:pictureNo(data.photo)}:{}),image:()=>picture(data),...(ofYear(data)?{title:'A New Year wish',text:'I sent you a New Year letter. Break the seal and open it!'}:{title:'A Christmas wish',text:'I made a Christmas card for you. Unwrap it here!'})}
+ return {get url(){const url=new URL(location.pathname,location.origin);url.hash='c='+cardInLink(data,invitation?.code);return url.href},card:{name:data.from||(ofYear(data)?'A friend':'Santa'),to:data.to,wish:data.message,theme:data.theme,...(data.pic?{pic:data.pic}:{})},...(ofYear(data)?{data}:{}),song:songOf(data.song,data.theme),...(ofYear(data)?{photo:pictureNo(data.photo)}:{}),image:()=>picture(data),...(ofYear(data)?{title:'A New Year wish',text:'I sent you a New Year letter. Tap to open it!'}:{title:'A Christmas wish',text:'I made a Christmas card for you. Unwrap it here!'})}
 }
 // The visitor's own card needs a sender's name before it goes.
 function myCard(){
@@ -301,7 +357,8 @@ async function copyLink(details,message='Link copied!'){
 function picture(data){const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;design(canvas,data);return canvas}
 // Instagram takes pictures, not links. A phone hands it the picture; a computer saves the picture. Both copy the link.
 async function toInstagram(details){
- const {file}=imageFile(details.image(),details.card&&ofYear(details.card)?'New-Year-wish.jpg':'Christmas-wish.jpg','image/jpeg',.93);
+ if(details.data)return toStory(details.data,details);
+ const {file}=imageFile(details.image(),'Christmas-wish.jpg','image/jpeg',.93);
  if(onPhone()&&navigator.canShare?.({files:[file]})){
   copyText(linkOf(details)).catch(()=>{});
   try{await navigator.share({files:[file]});notice('Link copied too. Add it to your story as a link sticker.');return}catch(err){if(err.name==='AbortError')return}
@@ -337,7 +394,7 @@ function shareButtons(row,details){
  }
 }
 function shareDialog(data){
- dialog((ofYear(data)?'':'<img src="assets/bell.webp" alt="">')+'<h2>Send your card</h2><p>'+(ofYear(data)?'They’ll break the seal to read it.':'They’ll scratch a gold cover to read it.')+' Anyone with the link can read your card.</p><button class="button" id="shareMain">'+(navigator.share?'Share link':'Copy card link')+'</button><div class="socials"></div>');
+ dialog((ofYear(data)?'':'<img src="assets/bell.webp" alt="">')+'<h2>Send your card</h2><p>'+(ofYear(data)?'It opens with fireworks and your song.':'They’ll scratch a gold cover to read it.')+' Anyone with the link can read your card.</p><button class="button" id="shareMain">'+(navigator.share?'Share link':'Copy card link')+'</button><div class="socials"></div>');
  const details=()=>shareData(data);keepCard(details().card);
  $('#shareMain').onclick=()=>share(details(),'Share');shareButtons($('.socials',modal),details)
 }

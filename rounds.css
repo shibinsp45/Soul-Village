@@ -59,7 +59,7 @@
  .hide{width:46px}
 }
 
-:is(#match,#seek) .story p{text-wrap:balance}
+.story p{text-wrap:balance}
 
 /* The toy shop's other toys. Each stands in a scene, so every tile shows which way is up. */
 .toy{display:block;aspect-ratio:1;background-repeat:no-repeat}

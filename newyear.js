@@ -62,15 +62,21 @@ const newYear=(()=>{
 
  // ---- The sky over the beach: paper lanterns that drift up, and fireworks.
  const sky=(()=>{
-  const canvas=$('#eveSky');let pen,w=0,h=0,running=0,last=0,shells=[],flying=[],until=0,next=0,stray=0,turn=0;
-  const lantern=sprite(120,160,g=>{
+  const canvas=$('#eveSky'),beach=$('#shore');let pen,w=0,h=0,running=0,last=0,shells=[],flying=[],until=0,next=0,stray=0,turn=0;
+  // How the view is turned while a lantern flies (newyeargames.js): x, y in pixels, s the zoom, r the roll. Beach, lanterns and fireworks move together about one point.
+  const PIVOT=.62,STILL={x:0,y:0,s:1,r:0};let cam=STILL;
+  const seenAt=(x,y)=>{const ox=w/2,oy=h*PIVOT,c=Math.cos(cam.r)*cam.s,q=Math.sin(cam.r)*cam.s;return {x:ox+cam.x+(x-ox)*c-(y-oy)*q,y:oy+cam.y+(x-ox)*q+(y-oy)*c,s:cam.s}};
+  // Where on the page something has to be to stand at this height of the turned view.
+  const level=y=>h*PIVOT+(y-h*PIVOT-cam.y)/cam.s;
+  function look(c){cam=c||STILL;beach.style.transform=c?'translate3d('+c.x.toFixed(2)+'px,'+c.y.toFixed(2)+'px,0) rotate('+c.r.toFixed(5)+'rad) scale('+c.s.toFixed(4)+')':'';if(!reduced)go()}
+  const lantern=sprite(240,320,g=>{g.scale(2,2);
    const halo=g.createRadialGradient(60,96,8,60,88,60);halo.addColorStop(0,'rgba(255,170,70,.62)');halo.addColorStop(.5,'rgba(255,130,40,.18)');halo.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=halo;g.fillRect(0,20,120,140);
    const body=new Path2D('M40 118C30 96 24 74 25 58C26 38 44 30 60 30S94 38 95 58C96 74 90 96 80 118Z'),paper=g.createLinearGradient(0,30,0,118);paper.addColorStop(0,'#b8451c');paper.addColorStop(.42,'#f07f2b');paper.addColorStop(.8,'#ffc661');paper.addColorStop(1,'#fff0b8');g.fillStyle=paper;g.fill(body);
    g.strokeStyle='#8f34163d';g.lineWidth=1.4;for(const x of [44,60,76]){g.beginPath();g.moveTo(60+(x-60)*.62,31);g.quadraticCurveTo(x+(x-60)*.55,66,x-(x-60)*.12,117);g.stroke()}
    const flame=g.createRadialGradient(60,112,0,60,106,22);flame.addColorStop(0,'#fffdf0');flame.addColorStop(1,'#ffe08a00');g.fillStyle=flame;g.fillRect(36,82,48,38);g.fillStyle='#5a2411';g.beginPath();g.ellipse(60,118,20,3.4,0,0,7);g.fill()
   });
   // The painted one until its picture is there.
-  let dressed=false;const dressLantern=()=>{if(dressed)return;dressed=true;photo('lantern-sky').then(i=>{const g=lantern.getContext('2d'),l=g.createRadialGradient(60,84,6,60,80,60);g.clearRect(0,0,120,160);l.addColorStop(0,'rgba(255,160,64,.6)');l.addColorStop(.55,'rgba(255,130,40,.16)');l.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=l;g.fillRect(0,20,120,140);g.drawImage(i,25,34,70,79);if(reduced&&w)still()},()=>dressed=false)};
+  let dressed=false;const dressLantern=()=>{if(dressed)return;dressed=true;photo('lantern-sky').then(i=>{const g=lantern.getContext('2d'),l=g.createRadialGradient(60,84,6,60,80,60);g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,120,160);l.addColorStop(0,'rgba(255,160,64,.6)');l.addColorStop(.55,'rgba(255,130,40,.16)');l.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=l;g.fillRect(0,20,120,140);g.drawImage(i,25,34,70,79);if(reduced&&w)still()},()=>dressed=false)};
   const GOLD='255,207,106',WHITE='255,246,224',looks=[[GOLD,WHITE],['255,122,110',GOLD],['150,196,255',WHITE],[GOLD,GOLD,'willow'],['255,150,196',WHITE],['140,232,176',GOLD]];
   // They keep to the sides, clear of the words.
   const edge=n=>{if(w>h&&h<600)return .34+n*.64;const wide=w<700?.2:.38;return n<.5?.02+n*wide:.98-(1-n)*wide};
@@ -97,40 +103,45 @@ const newYear=(()=>{
     pen.beginPath();pen.moveTo(s.x+k.x*s.r*spread(back),s.y+k.y*s.r*spread(back)+fall(back));pen.lineTo(s.x+k.x*s.r*spread(e)+.01,s.y+k.y*s.r*spread(e)+fall(e));pen.stroke()
    })
   }
+  const wideOf=l=>(w<700?74:92)*l.z*.93,swing=(l,now)=>Math.sin(now/1000*l.s*.5+l.p)*w*.022;
   function paper(l,now){
    // The beach keeps its sky quiet: every other one stays away.
    if(here<1&&l.n%2||l.away)return;
-   const size=(w<700?74:92)*l.z*1.6,y=l.y*h,seen=clamp((h*.7-y)/(h*.05))*clamp((y-h*.06)/(h*.1))*(here>0&&y<h*.3&&!l.mine?.45:1);if(seen<=0)return;
-   pen.save();pen.globalAlpha=seen*(.55+.45*Math.min(1,l.z*2))*(l.mine?1:.94+.06*Math.sin(now/170+l.p));pen.translate(l.x*w+Math.sin(now/1000*l.s*.5+l.p)*w*.022,y);pen.rotate(Math.sin(now/1000*l.s*.7+l.p)*.07);pen.drawImage(lantern,-size/2,-size*.66,size,size*1.33);pen.restore()
+   // When the view goes up there are lanterns above the page as well.
+   if(cam.y>1&&!l.mine&&!l.over)paper({...l,over:true,x:l.above??1-l.x,y:l.y-.82},now);
+   const size=wideOf(l)*1.6/.93,y=l.y*h,at=y+cam.y,open=clamp(cam.y/(h*.2)),seen=clamp((h*.7-y)/(h*.05))*clamp((at-h*.06)/(h*.1))*(here>0&&y<h*.3&&!l.mine?.45+.55*open:1)*(l.dawn?clamp((now-l.dawn)/500):1);if(seen<=0)return;
+   pen.save();pen.globalAlpha=seen*(.55+.45*Math.min(1,l.z*2))*(.95+.05*Math.sin(now/170+l.p));pen.translate(l.x*w+swing(l,now),y);pen.rotate(Math.sin(now/1000*l.s*.7+l.p)*.07);pen.drawImage(lantern,-size/2,-size*.66,size,size*1.33);pen.restore()
   }
   function frame(now){
    running=0;if(!eve||document.hidden||!w)return;
    // Lanterns alone are slow enough for half the pictures. Behind the tower nothing of the sky is seen.
-   if(!shells.length&&now>until&&now-last<30||here===stop.fireworks&&!shells.length){go();return}
-   const dt=Math.min(60,now-last);last=now;pen.clearRect(0,0,w,h);
-   for(const l of flying){if(l.mine){l.x+=(l.home-l.x)*Math.min(1,dt*.0004);l.y+=(l.to+Math.sin(now/2300+l.p)*.008-l.y)*Math.min(1,dt*.00055)}else l.y-=dt*(.0000085+.00003*l.z);if(l.y<-.12){l.y=.7;l.x=edge(Math.random())}paper(l,now)}
-   if(now<until&&now>next){const s=shell(w*some(.12,.88),h*some(.1,.34),some(.8,1.15));s.loud=turn%2?.3:.16;shells.push(s);next=now+some(260,620)}
+   if(cam===STILL&&!shells.length&&now>until&&now-last<30||here===stop.fireworks&&!shells.length){go();return}
+   const dt=Math.min(60,now-last);last=now;pen.clearRect(0,0,w,h);pen.save();if(cam!==STILL){pen.translate(w/2+cam.x,h*PIVOT+cam.y);pen.rotate(cam.r);pen.scale(cam.s,cam.s);pen.translate(-w/2,-h*PIVOT)}
+   for(const l of flying){if(l.away)continue;if(l.mine){if(l.rest)l.z+=(l.rest-l.z)*Math.min(1,dt*.0008);l.x+=(l.home-l.x)*Math.min(1,dt*.0004);l.y+=(l.to+Math.sin(now/2300+l.p)*.008-l.y)*Math.min(1,dt*.00055)}else l.y-=dt*(.0000085+.00003*l.z);if(l.y<-.12){l.y=.7;l.above=l.x;l.x=edge(Math.random())}paper(l,now)}
+   if(now<until&&now>next){const s=shell(w/2+w*some(-.38,.38)/cam.s,level(h*some(.1,.34)),some(.8,1.15));s.loud=turn%2?.3:.16;shells.push(s);next=now+some(260,620)}
    // Between the shows one goes up now and then, at the side, on the pages that have no fireworks of their own.
    if(now>stray){if(stray&&now>until&&(here===stop.beach||here===stop.pappanji))light(w*edge(Math.random()),h*some(.1,.3),.26);stray=now+some(3800,7200)}
    if(shells.length){pen.lineCap='round';pen.globalCompositeOperation='lighter';shells=shells.filter(s=>now-s.at<3300);for(const s of shells)burst(s,Math.max(0,now-s.at)/1000);pen.globalCompositeOperation='source-over'}
-   go()
+   pen.restore();go()
   }
   const go=()=>{if(!running&&!reduced&&eve)running=requestAnimationFrame(frame)};
   // With less motion the sky holds still, and a firework simply appears.
   function still(){if(!pen)return;pen.clearRect(0,0,w,h);for(const l of flying)paper(l,0);pen.lineCap='round';pen.globalCompositeOperation='lighter';for(const s of shells)burst({...s,heard:true},1.15);pen.globalCompositeOperation='source-over'}
   function light(x=w*some(.2,.8),y=h*some(.12,.34),loud=.3){
-   if(!w)size();shells.push(Object.assign(shell(x,Math.max(h*.07,y)),{loud}));if(shells.length>9)shells.shift();
+   if(!w)size();shells.push(Object.assign(shell(x,Math.max(level(h*.07),y)),{loud}));if(shells.length>9)shells.shift();
    if(reduced){ring('boom',loud);if(shells.length>3)shells.shift();still()}else go()
   }
   function show(seconds){if(reduced){for(const x of [.26,.72])light(w*x,h*(x<.5?.24:.16),.16);return}until=performance.now()+seconds*1000;next=0;blast(seconds);go()}
   // A lantern of the visitor rises and stays up there, each in a place of its own. `up`: it is there already.
   function fly(x=.5,y=.55,up=false){
    const n=flying.filter(l=>l.mine).length,wide=w>h,q=(n*.618+.2)%1,to=(wide?.12:.2)+(n*.37%1)*(wide?.2:.13),X=wide?(q<.5?.06+q*.56:.66+(q-.5)*.56):.1+q*.8;
-   up||=reduced;const l={x:up?X:x,y:up?to:y,to,home:X,z:.44+(n*.29%1)*.2,s:1,p:n*1.7,mine:true};flying.push(l);flying.sort((a,b)=>a.z-b.z);if(up&&reduced)still();else go();return l
+   up||=reduced;const l={x:up?X:x,y:up?to:y,to,home:X,z:(wide&&h>=600?.6:.44)+(n*.29%1)*.2,s:1,p:n*1.7,mine:true};flying.push(l);flying.sort((a,b)=>a.z-b.z);if(up&&reduced)still();else go();return l
   }
-  // Where a lantern hangs and how wide it is there, for the one that is on its way.
-  const place=l=>({x:l.home*w,y:l.to*h,wide:(w<700?74:92)*l.z*1.6*.58});
-  return {size,go,light,show,fly,place,shells:()=>shells.length,mine:()=>flying.filter(l=>l.mine).length}
+  // Where a lantern will hang and how wide it is there, for the one that is on its way; and `hang` takes it over in the air, so that it flies on from there.
+  const place=l=>({x:l.home*w,y:l.to*h,wide:wideOf(l)});
+  const spot=(l,now=performance.now())=>{const p=seenAt(l.x*w+swing(l,now),l.y*h);return {x:p.x,y:p.y,k:wideOf(l)*p.s}};
+  function hang(l,x,y,wide){const now=performance.now();l.rest=l.z;l.x=(x-swing(l,now))/w;l.y=y/h;l.z=wide/wideOf({z:1});l.dawn=now;l.away=false;go()}
+  return {size,go,light,show,fly,place,hang,look,seenAt,level,spot,seen:()=>flying.filter(l=>l.mine&&!l.away).map(l=>{const {x,y,k}=spot(l),H=k*950/840;return {left:x-k/2,right:x+k/2,top:y-H/2,bottom:y+H/2}}),shells:()=>shells.length,mine:()=>flying.filter(l=>l.mine).length}
  })();
 
  // ---- The giant wheel, put together from pictures of its parts: the rim dark and lit, four cabins, and the stand in front.
@@ -220,7 +231,9 @@ const newYear=(()=>{
  // The song that plays goes on from page to page. Only whoever opens a page by its name, from the list or a figure of 2027, comes to the song that goes with it;
  // and where a song ends, the page goes on with its own. A song chosen in Settings stays.
  const tunes={beach:'recap',world:'city',mela:'fairy',wheel:'fairy',promise:'flower',pappanji:'kochin',fireworks:'sky',greet:'recap'},tune=(id=pages[Math.max(0,here)].id)=>yearSong==='pages'?tunes[id]||'recap':yearSong;
- function visit(id){go(id);const song=tune(id);if(song===musicName)return;if(musicStarted&&musicWanted)playMusic(song);else{musicName=song;radioUI()}}
+ // The first song of a visit is "2026 Recap", also when the very first tap opens a page.
+ let begins=true;
+ function visit(id){go(id);const song=tune(id),first=begins&&musicWanted&&track.currentTime<2;begins=false;if(song===musicName||first)return;if(musicStarted&&musicWanted)playMusic(song);else{musicName=song;radioUI()}}
  // Where a phone cannot turn a song down, its last moment comes once more from here and fades. With nothing to fade it with, the change is a cut.
  track.melt=async src=>{
   if(ears?.state!=='running')return;
@@ -240,21 +253,42 @@ const newYear=(()=>{
  // A tap on the open sky or the sand sends up a firework.
  for(const id of ['beach','greet'])$('#'+id).addEventListener('click',e=>{if(!e.target.closest('button,a'))sky.light(e.clientX,Math.min(e.clientY,innerHeight*.5))});
 
- // ---- The switch between the two villages.
+ // ---- The switch between the two villages. From 31 December every visit begins in the New Year village: the choice counts until the site is opened again.
+ const always=()=>twoVillages()&&villageKey()==='villageLate';
+ // A page of the Christmas village that is loaded again stays there. A choice kept by an earlier version is forgotten.
+ function start(){
+  const here=history.state?.place?history.state.eve:null,kept=storage.read('villageLate','');
+  if(always()&&kept)try{localStorage.removeItem('soulx26-villageLate')}catch{}
+  if(always()&&!asked&&!shortLink&&!inbound&&location.hash.length<2){
+   if(eve&&here===false)return leave();
+   if(!eve&&kept==='christmas'&&here!==false)return enter()
+  }
+  show();if(eve)open()
+ }
+ // The first song is fetched ahead, so that it begins with the tap.
+ addEventListener('load',()=>setTimeout(()=>{if(twoVillages()&&musicWanted&&!shortLink&&!navigator.connection?.saveData)track.file(addressOf(tune('beach'))).catch(()=>{})},1200));
  function show(){
   for(const b of $$('button',villages))b.setAttribute('aria-pressed',String((b.dataset.village==='newyear')===eve));
   villages.hidden=!twoVillages()||(eve?here>0:at>0);songList(eve);dress();clock();post()
  }
+ // Each village has its own songs. The song of the other one goes at once, however long the new one takes to arrive.
+ function sing(song){
+  const asked=musicName===song&&track.waiting,playing=musicStarted&&musicWanted&&!track.paused;musicName=song;
+  if(playing&&!asked)playMusic(song,false,true);else radioUI()
+ }
+ const christmasSong=()=>{const song=storage.read('chosenSong',WELCOME);return songs.some(([id])=>id===song)?song:WELCOME};
+ // The tap on the way over starts the song itself; later a phone would not allow it.
+ const over=year=>{if(musicWanted)playMusic(year?tune('beach'):christmasSong(),false,true)};
  function open(){
-  paint(beachPicture());here=-1;show();measure();arrive();figures();tick27();musicName=tune();if(musicStarted&&musicWanted&&!track.paused)playMusic();else radioUI();sky.go()
+  paint(beachPicture());here=-1;show();measure();arrive();figures();tick27();sing(tune());sky.go()
  }
  function enter(){stay();eve=true;if(!book.hidden)leaveBook();nights.scrollTop=0;open()}
  function leave(){
   acts[pages[here]?.id]?.leave?.();silence();stay();eve=false;show();square();firstView.then(scenes);toChristmas?.();
-  musicName=storage.read('chosenSong',WELCOME);if(!songs.some(([id])=>id===musicName))musicName=WELCOME;if(musicStarted&&musicWanted&&!track.paused)playMusic(musicName);else radioUI();progressText();dressMaker()
+  sing(christmasSong());progressText();dressMaker()
  }
  for(const b of $$('button',villages))b.onclick=()=>{
-  const to=b.dataset.village;storage.write(villageKey(),to);if((to==='newyear')===eve)return;
+  const to=b.dataset.village;if(!always())storage.write(villageKey(),to);if((to==='newyear')===eve)return;over(!eve);
   const change=to==='newyear'?enter:leave;if(document.startViewTransition&&!reduced)document.startViewTransition(change);else change()
  };
  document.addEventListener('arrived',()=>{if(!eve)villages.hidden=!twoVillages()||at>0});
@@ -289,7 +323,7 @@ const newYear=(()=>{
  function post(){
   const now=new Date(),left=32-now.getDate(),open=twoVillages(),words=open?'See the New Year village':now.getMonth()!==11?'':'Wait for a New Year surprise · '+left+' days to go';
   if(words===said)return;said=words;spot.hidden=!words;spot.textContent=open?'':words;
-  if(open){const b=document.createElement('button');b.className='button';b.textContent=words;b.onclick=()=>{storage.write(villageKey(),'newyear');intro.scrollTo({top:0,behavior:'instant'});scrollScene();enter()};spot.append(b)}
+  if(open){const b=document.createElement('button');b.className='button';b.textContent=words;b.onclick=()=>{storage.write(villageKey(),'newyear');over(true);intro.scrollTo({top:0,behavior:'instant'});scrollScene();enter()};spot.append(b)}
  }
  document.addEventListener('arrived',post);
  // Two pages lie on Veli Ground instead of the beach, under a sky of its own.
@@ -297,5 +331,5 @@ const newYear=(()=>{
  const kit={dark,onwards,room,nights,lit,light,acts,stay,ring,crowd,fire,far,blast,bangs,ground,some,dots,sharp,fit,sprite,glowing,photo,wheel,sky,come,go,MIDNIGHT,here:()=>pages[here]?.id};
  const parts={};
  // The pages that follow are in newyeargames.js, which also starts it all.
- return {kit,parts,sky,go,back(){arrive();if(yearSong==='pages'&&!musicStarted){musicName=tune();radioUI()}},tune,leave,enter,light,visit:on=>on?enter():leave(),at:()=>pages[here]?.id,lit:()=>[...lit],start(){Object.assign(this,parts);show();if(eve)open()}}
+ return {kit,parts,sky,go,back(){arrive();if(yearSong==='pages'&&!musicStarted){musicName=tune();radioUI()}},tune,leave,enter,light,visit:on=>on?enter():leave(),at:()=>pages[here]?.id,lit:()=>[...lit],start(){Object.assign(this,parts);start()}}
 })();
