@@ -53,15 +53,16 @@ $('#cardPhoto').addEventListener('change',async e=>{
 $('.scenes').onchange=e=>{cardPicture=pictureNo(e.target.value);showScene();storeCard();prepare()};
 // Each village has a card of its own in the maker, and keeps it.
 const suggested=$('#message').defaultValue,suggestedYear='May 2027 bring you good health, good people and good news.';
+const songs27=document.createElement('fieldset');songs27.id='songs27';songs27.className='looks';songs27.innerHTML='<legend>The song they hear</legend>'+yearSongs.map(([id,name])=>'<label><input type="radio" name="song27" value="'+id+'"><span>'+name+'</span></label>').join('');$('.tune').prepend(songs27);
 let maker;
 function dressMaker(){
  if(maker===eve)return;maker=eve;
  const mine=storage.read(eve?'yearCard':'card',null),other=eve&&!mine?storage.read('card',null):null;
- $('#to').value=mine?.to||'';$('#from').value=mine?.from||other?.from||'';$('#message').value=mine?.message??(eve?suggestedYear:suggested);songChoice(eve?YEAR:0);$('#song').value=songOf(mine?.song,eve?YEAR:0);
+ $('#to').value=mine?.to||'';$('#from').value=mine?.from||other?.from||'';$('#message').value=mine?.message??(eve?suggestedYear:suggested);songChoice(eve?YEAR:0);$('#song').value=songOf(mine?.song,eve?YEAR:0);$('#songs27').hidden=!eve;$('.tune>label').hidden=eve;$('.tune').classList.toggle('pick27',eve);showSong();
  if(mine&&!eve)theme=mine.theme===3&&!goldOpened||mine.theme===YEAR?0:colour(mine.theme);
  if(eve)cardPicture=pictureNo(mine?.photo);showScene();
  $('#make h2').textContent=eve?'Your New Year card':'Your Christmas card';$('#make label:has(#message)').firstChild.textContent=eve?'Your New Year wish':'Your Christmas wish';
- $('#order').textContent=eve?'This song starts as they open the letter.':'They hear a Christmas greeting while they scratch, then this song.';
+ $('#order').textContent=eve?'It starts with the fireworks, the moment they open your letter.':'They hear a Christmas greeting while they scratch, then this song.';
  $('#artwork').setAttribute('aria-label',(eve?'New Year':'Christmas')+' card preview');$('#make .colours').hidden=eve;$('#make .scenes').hidden=$('#ownCard').hidden=!eve;$('#make').classList.toggle('tall',eve);$('#film').hidden=eve;progressText()
 }
 dressMaker();
@@ -135,6 +136,9 @@ function storeCard(){const {pic,...card}=userCard();storage.write(eve?'yearCard'
 $$('#make>.maker :is(input,textarea)').forEach(el=>{el.oninput=storeCard;el.onchange=prepare});
 // The song is heard as soon as it is chosen, unless music is turned off.
 $('#song').onchange=()=>{storeCard();if(musicWanted)playMusic($('#song').value)};
+// For a New Year card the songs stand side by side. A tap picks one and plays it, as the friend will hear it.
+$('#songs27').onchange=e=>{$('#song').value=e.target.value;storeCard();prepare();if(playing())hush();listen.onclick()};
+function showSong(){const on=$('#songs27 [value="'+$('#song').value+'"]');if(on)on.checked=true}
 // What the friend will hear, in the same order: the greeting, then the song. It can be heard with the music off too, which is off again when the card is left.
 let listening=false;
 const listen=$('#listen'),playing=()=>listening&&(!track.paused||track.ended);
@@ -191,13 +195,13 @@ function goldCover(g,from=''){
 async function unwrap(data,mode,code=''){
  await ready;
  const year=ofYear(data),kind=year?'New Year':'Christmas',joy=year?'Happy New Year':'Merry Christmas';
- if(year){if(musicWanted)track.file(addressOf(songOf(data.song,YEAR))).catch(()=>{});await Promise.all([letterReady(data),envelopeReady()]);dialog(letterPage(),'mail')}
+ if(year){const song=addressOf(songOf(data.song,YEAR));track.front(song);track.file(song).catch(()=>{});newYear.kit?.stepAside(true);await Promise.all([letterReady(data),envelopeReady()]);dialog(letterPage(),'mail')}
  else dialog('<div class="reveal"><canvas id="revealArt" width="1080" height="1350" aria-label="Your '+kind+' card"></canvas><canvas id="foil" tabindex="0" role="button" aria-label="Reveal your '+kind+' card" width="540" height="675"></canvas></div><p class="revealNote" aria-live="polite"></p><div class="actions"><button id="instant" class="textBtn">Reveal without scratching</button></div>','card');
  const artwork=$('#revealArt'),cover=$(year?'#letter':'#foil'),note=$('.revealNote');
  // However a friend's card is closed, the visit goes on from there.
  if(mode==='receive')backTo=explore;
  design(artwork,data);artwork.setAttribute('aria-label',joy+(year?' 2027':'')+(data.to?' '+data.to:'')+'. '+data.message+(data.from||!year?' From '+(data.from||'Santa'):''));
- let done=false,sung=false;const sing=()=>{if(sung)return;sung=true;const song=songOf(data.song,data.theme);if(!year)singAfter(song);else if(musicWanted)playMusic(song,true,true)};
+ let done=false,sung=false;const sing=()=>{if(sung)return;sung=true;const song=songOf(data.song,data.theme);if(!year)singAfter(song);else{onlyListening||=!musicWanted;playMusic(song,true,true)}};
  // A computer allows sound with the first press, a phone when the finger is lifted.
  newGreeting(year);if(!year)for(const kind of ['pointerdown','pointerup','touchend','click','keydown'])cover.addEventListener(kind,greet);
  function reveal(){
@@ -223,7 +227,10 @@ async function unwrap(data,mode,code=''){
  }
  if(year){
   const to=data.to||'you',by=data.from||'a friend',letter=openLetter({begins:sing,opened:reveal,moving:enliven($('.card27'),data,0,true)});$('.address b').textContent=to;$('.address small').textContent='from '+by;
-  note.textContent=mode==='preview'?'This is how '+(data.to||'your friend')+' gets it.':(data.to?data.to+', a':'A')+' letter from '+by;$('#instant').onclick=letter.atOnce;cover.focus({preventScroll:true});return
+  note.textContent=mode==='preview'?'This is how '+(data.to||'your friend')+' gets it.':(data.to?data.to+', a':'A')+' letter from '+by;$('#instant').onclick=letter.atOnce;cover.focus({preventScroll:true});
+  const quiet=$('#quiet27');quiet.onclick=()=>{$('#pause').onclick();const off=track.paused;quiet.classList.toggle('off',off);quiet.setAttribute('aria-pressed',off);quiet.setAttribute('aria-label',off?'Turn the sound on':'Turn the sound off')};
+  // When the card is put away the village goes on. Whoever keeps the music off has it off again.
+  const away=()=>{if(pop.open)return;pop.removeEventListener('close',away);newYear.kit?.stepAside(false);track.front();if(onlyListening)hush()};pop.addEventListener('close',away);return
  }
  const foil=cover,g=foil.getContext('2d',{willReadFrequently:true});let prev=null;goldCover(g,data.from);
  $('#instant').onclick=reveal;
@@ -245,15 +252,20 @@ async function unwrap(data,mode,code=''){
  foil.onclick=e=>{if(e.detail===0||byMouse&&stroke<3)reveal()};
  foil.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();reveal()}}
 }
-// What a New Year card offers once it is out. A friend passes it on or makes their own; whoever made it sends it.
+// What a New Year card offers once it is out. A friend writes back or goes to see the village; whoever made the card sends it. The two small ones keep it: as a story, and as a picture.
+const KEEP={toStory:['Share on Instagram','<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>'],saveReceived:['Save image','<path d="M12 4v11m-4.5-4L12 15.5 16.5 11M4.5 19.5h15"/>']};
 function afterLetter(data,mode,artwork){
- const row=$('.actions',modal),mine=mode==='preview',button=(label,look,go,id)=>{const b=document.createElement('button');b.className=look;b.textContent=label;b.onclick=go;if(id)b.id=id;row.append(b);return b},own=()=>{backTo=null;makeCard()};
- row.replaceChildren();$('.foot27').classList.add('done');
+ const row=$('.actions',modal),mine=mode==='preview',add=(id,look,html,go,label='')=>{const b=document.createElement('button');b.id=id;b.className=look;b.innerHTML=html;if(label)b.setAttribute('aria-label',label);b.onclick=go;row.append(b);return b};
+ const back=()=>{backTo=null;makeCard();if(data.from)$('#to').value=data.from;if(data.to)$('#from').value||=data.to;storeCard()};
  const story=()=>toStory(data,mine&&$('#from').value.trim()?shareData(data):null);
- if(mine){button('Share my card','button',()=>{if($('#from').value.trim())return shareDialog(data);closePop();myCard()},'continue');button('Share on Instagram','button plain',story,'toStory')}
- else{button('Share on Instagram','button',story,'toStory');button('Share yours','button plain',own,'shareYours')}
- button('Save image','textBtn',()=>downloadCanvas(artwork,fileName(data)+'.png'),'saveReceived');
- if(mine)button('Edit','textBtn',closePop);else button('Explore the village','textBtn',explore,'continue');
+ row.replaceChildren();$('.foot27').classList.add('done');
+ if(mine){
+  add('continue','button','Share my card',()=>{if($('#from').value.trim())return shareDialog(data);closePop();myCard()});add('editCard','button plain','Edit',closePop)
+ }else{
+  add('shareYours','button','',back).textContent=!data.from?'Make your own card':'Send one back'+(data.from.length<13?' to '+data.from:'');
+  add('continue','visit27','<i><img src="'+LETTER+'visit.webp" width="96" height="96" alt=""></i><span><b>Visit the village</b><small>Fly a lantern for 2027</small></span>',explore)
+ }
+ for(const [id,[label,path]] of Object.entries(KEEP))add(id,'keep27','<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>',id==='toStory'?story:()=>downloadCanvas(artwork,fileName(data)+'.png'),label);
  // The card itself is read out first.
  artwork.tabIndex=-1;artwork.focus({preventScroll:true})
 }
@@ -335,7 +347,7 @@ function linkOf(details){
 }
 // A card on its way out. While the post office cannot be reached, its link holds the whole card.
 function shareData(data){
- return {get url(){const url=new URL(location.pathname,location.origin);url.hash='c='+cardInLink(data,invitation?.code);return url.href},card:{name:data.from||(ofYear(data)?'A friend':'Santa'),to:data.to,wish:data.message,theme:data.theme,...(data.pic?{pic:data.pic}:{})},...(ofYear(data)?{data}:{}),song:songOf(data.song,data.theme),...(ofYear(data)?{photo:pictureNo(data.photo)}:{}),image:()=>picture(data),...(ofYear(data)?{title:'A New Year wish',text:'I sent you a New Year letter. Tap to open it!'}:{title:'A Christmas wish',text:'I made a Christmas card for you. Unwrap it here!'})}
+ return {get url(){const url=new URL(location.pathname,location.origin);url.hash='c='+cardInLink(data,invitation?.code);return url.href},card:{name:data.from||(ofYear(data)?'A friend':'Santa'),to:data.to,wish:data.message,theme:data.theme,...(data.pic?{pic:data.pic}:{})},...(ofYear(data)?{data}:{}),song:songOf(data.song,data.theme),...(ofYear(data)?{photo:pictureNo(data.photo)}:{}),image:()=>picture(data),...(ofYear(data)?{title:'A New Year wish',text:'I sent you a New Year letter with a song. Turn your sound on and tap to open it!'}:{title:'A Christmas wish',text:'I made a Christmas card for you. Unwrap it here!'})}
 }
 // The visitor's own card needs a sender's name before it goes.
 function myCard(){

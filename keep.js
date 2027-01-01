@@ -1,4 +1,4 @@
-// What the calendar and the recap video share: reading pictures from the phone, and handing over the finished file.
+// What the calendar and the vision board share: reading pictures from the phone, and handing over the finished file.
 // Pictures are read into the memory of this page and nowhere else. They are gone when the page is closed.
 export async function picture(file,long){
  let image;

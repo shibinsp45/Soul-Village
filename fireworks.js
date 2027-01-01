@@ -142,7 +142,7 @@ newYear.fireworks=(()=>{
   };
   if(!musicWanted)return start();playMusic('skyshow',true).then(start);setTimeout(start,1900)
  }
- function stop(){wanted++;joy=false;T.state='ready';shells=[];puffs=[];booms=[];crowd.hush();hush();say();draw(performance.now()/1000)}
+ function stop(){wanted++;joy=false;T.state='ready';shells=[];puffs=[];booms=[];crowd.hush();if(!singing()||track.paused)hush();say();draw(performance.now()/1000)}
  function finish(){T.state='done';crowd.murmur(.16);hush();say()}
  // One picture in place of the show, for those who want less motion.
  function still(){shells=[];place.still((ago,...s)=>shells.push(shell(100-ago,...s)),dots(5));draw(100)}

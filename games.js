@@ -91,16 +91,16 @@ const track=(()=>{
  const it=new EventTarget(),name=new WeakMap(),asked=new Map(),here=new Map(),FADE=1500;
  // There `melt` (newyear.js) plays the end of the old song once more, fading.
  const soft=(()=>{const a=new Audio();a.volume=.5;return a.volume===.5})();
- let now=new Audio(),next=new Audio(),loud=.44,turn=0,waiting=false,holding=false,turning=0,fading=0,done=()=>{},faded=Promise.resolve(),whole=true,opened=soft;
+ let now=new Audio(),next=new Audio(),lead='',loud=.44,turn=0,waiting=false,holding=false,turning=0,fading=0,done=()=>{},faded=Promise.resolve(),whole=true,opened=soft;
  now.preload=next.preload='none';
  // The voice and the cheer that greet with a card stay as loud as they always were.
- const speaks=src=>/greeting|hello/.test(src),level=player=>phone&&speaks(name.get(player)||'')?Math.min(1,loud*1.6):loud;
+ const speaks=src=>/greeting|hello/.test(src),near=src=>src&&src===lead?Math.min(1,loud*2.3):loud,level=player=>phone&&speaks(name.get(player)||'')?Math.min(1,loud*1.6):near(name.get(player));
  const wrap=b=>URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));
  const take=src=>asked.get(src)||asked.set(src,fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>here.set(src,soft?{url:wrap(b)}:{bytes:b,steps:-1})).catch(e=>{asked.delete(src);throw e})).get(src);
  // The address of a fetched song, as loud as it should be.
  function at(src){
   const song=here.get(src);if(!song||soft)return song?.url;
-  const steps=speaks(src)?0:loud?Math.round(-20*Math.log10(loud)/1.505):99;
+  const steps=speaks(src)?0:loud?Math.round(-20*Math.log10(near(src))/1.505):99;
   if(song.steps!==steps){if(song.url&&![now.src,next.src].includes(song.url))URL.revokeObjectURL(song.url);song.url=wrap(softer(song.bytes,steps));song.steps=steps}
   return song.url
  }
@@ -119,6 +119,14 @@ const track=(()=>{
   if(ask===turn)tell('play');
   await take(src).catch(()=>{});if(ask!==turn)return false;
   holding=false;lay(now,src);await now.play();return true
+ }
+ // A twentieth of a second without a sound.
+ const NOTHING=URL.createObjectURL(new Blob([new Uint8Array([82,73,70,70,180,1,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,144,1,0,0,...Array(400).fill(128)])],{type:'audio/wav'}));
+ // The first song of a visit does not burst in. The tap opens the player with something silent, because a phone lets nothing begin later; `which` names the song when `when` is over.
+ async function first(when,which){
+  const ask=++turn;holding=true;now.muted=true;now.src=NOTHING;
+  try{await now.play()}catch(e){if(ask===turn)holding=false;throw e}
+  if(ask!==turn)return false;tell('play');await when;if(ask!==turn)return false;holding=false;return which()
  }
  function turned(){
   if(soft){if(!fading)now.volume=level(now);return}
@@ -152,7 +160,11 @@ const track=(()=>{
  for(const p of [now,next])for(const kind of ['play','playing','pause','ended','timeupdate'])p.addEventListener(kind,()=>{if(p===now&&!holding)kind==='ended'&&waiting?again():tell(kind)});
  const show={src:[()=>name.get(now)||'',src=>{turn++;waiting=holding=false;settle();lay(now,src)}],volume:[()=>loud,v=>{loud=v;turned()}],currentTime:[()=>holding?0:now.currentTime,v=>{now.currentTime=v}],paused:[()=>!holding&&now.paused],ended:[()=>!holding&&now.ended],duration:[()=>now.duration],waiting:[()=>waiting]};
  for(const [key,[get,set]] of Object.entries(show))Object.defineProperty(it,key,{get,set});
- return Object.assign(it,{change,again,play(){const src=name.get(now);return !soft&&src&&!here.has(src)&&!speaks(src)?straight(src):now.play()},pause(){turn++;waiting=holding=false;settle();now.pause()},file:src=>take(src).then(()=>at(src)),ready:src=>here.has(src),
+ // The song of a card that is being opened stands out over its fireworks. When the card is closed it goes back among the others; on an iPhone with the next song.
+ function front(src=''){
+  lead=src;if(!soft)return;const from=now.volume;let n=0;const t=setInterval(()=>{if(fading||++n>12)return clearInterval(t);now.volume=from+(level(now)-from)*n/12},50)
+ }
+ return Object.assign(it,{change,front,first,again,play(){const src=name.get(now);return !soft&&src&&!here.has(src)&&!speaks(src)?straight(src):now.play()},pause(){turn++;waiting=holding=false;settle();now.pause()},file:src=>take(src).then(()=>at(src)),ready:src=>here.has(src),
   // A phone starts only a player that a tap has opened. The first tap opens the second one too.
   open(){if(opened)return;opened=true;next.muted=true;next.src='assets/star.mp3';next.play().then(()=>{if(!name.has(next))next.pause()},()=>{})}})
 })(),chime=new Audio('assets/star.mp3');
@@ -197,7 +209,14 @@ function playMusic(song=musicName,anew=false,leave=false){
  speaking=false;musicStarted=true;musicWanted=true;musicName=song;storage.write('playMusic',!onlyListening);
  const file=addressOf(song),heard=anew||track.waiting||track.src!==file?track.change(file,leave):track.play();radioUI();return heard.then(ok=>ok!==false,()=>false)
 }
-const after=list=>list[(list.findIndex(([id])=>id===musicName)+1)%list.length][0],following=()=>eve?yearSong==='pages'?newYear.tune():after(yearSongs):after(songs);
+const after=(list,name=musicName)=>list[(list.findIndex(([id])=>id===name)+1)%list.length][0];
+// A song is never cut short because the page changes. When it is over the song of the page comes, or, if that has been heard already, the next one that has not.
+const sung=new Set();
+function nextOf(own){
+ let song=musicName==='skyshow'?'sky':musicName;sung.add(song);if(yearSongs.every(([id])=>sung.has(id))){sung.clear();sung.add(song)}
+ if(!sung.has(own))return own;do song=after(yearSongs,song);while(sung.has(song));return song
+}
+const following=()=>eve?pop.open&&pop.classList.contains('mail')?musicName:yearSong==='pages'?nextOf(newYear.tune()):after(yearSongs):after(songs);
 // The next song is fetched during the last seconds of this one. The songs of the New Year village flow into each other; those of Christmas end first. The carols follow their films.
 track.ontimeupdate=()=>{
  const left=track.duration-track.currentTime;if(!(left<10)||speaking||track.waiting||musicName==='skyshow'||!eve&&carol.here())return;
@@ -282,7 +301,7 @@ function help(){
  $('#gotIt').onclick=()=>{closePop();if(game.hidden)startGame()}
 }
 helpButtons.forEach(b=>b.onclick=help);$('#score').onclick=progress;
-// The page of the makers holds one of them at a time: the card, the calendar or the recap video.
+// The page of the makers holds one of them at a time: the card, the calendar or the vision board.
 function makeCard(){dressMaker();drawCard();if(friends&&!invitation)api().catch(()=>{});openBook('card')}
 function openBook(desk){if(pop.open)closePop();book.dataset.desk=desk;book.hidden=false;intro.inert=true;game.inert=true;document.body.classList.add('writing');book.scrollTop=0;if(scene)scene.pause(true)}
 function leaveBook(){hush();book.hidden=true;intro.inert=!game.hidden;game.inert=false;document.body.classList.remove('writing');if(scene&&!game.hidden)scene.pause(false);document.dispatchEvent(new Event('deskleft'))}

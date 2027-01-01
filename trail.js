@@ -14,7 +14,13 @@ let friends=true;
 let guest=false,heard=false;
 const carolAhead=()=>!!stops.carol&&!heard&&at!==stops.carol;
 const quotes={1:'Delicious! Your bakery gift is packed.',2:'The tower is ringing. The bell gift is yours.',3:'All aboard! The workshop gift is yours.',4:'All eight homes are glowing. The sleigh gift is yours.',5:'Tree ready! Drag to move or tap to remove.',7:'Every gift has its twin. The matching gift is yours.',8:'You found them all. The hide and seek gift is yours.'};
-function musicStart(song){if(musicWanted&&track.paused)playMusic(song||(carol.here()?carol.song():musicName))}
+// The first song begins two seconds after the site has opened, and is that of the page the visitor has come to by then, also when the tap that brought it was the way to that page.
+const openedAt=performance.now();
+function musicStart(){
+ if(!musicWanted||!track.paused)return;
+ const song=()=>!eve&&carol.here()?carol.song():musicName;if(musicStarted)return void playMusic(song());
+ musicStarted=true;track.first(rest(Math.max(900,openedAt+2000-performance.now())),()=>playMusic(eve?newYear.tune():song())).catch(()=>{musicStarted=false})
+}
 // Takes the name of a chapter or its place on the trail.
 function travel(to){
  if(eve)newYear.leave();
@@ -168,7 +174,7 @@ const flight = (()=>{
   const mark=(x,y,size=rest)=>({x:x*w,y:y*h,w:size});
   // Neighbours sit on opposite sides, so the sleigh keeps crossing the page. At the carol he hovers between the top bar and the title.
   const places={
-   square:mark(compact?.68:square?.787:.765,compact?(twoVillages()?h<600?.43:h<780?.412:.395:.395):short?.249:square?.284:.222,hero),
+   square:mark(compact?.68:square?.787:.765,compact?(twoVillages()||storage.read('board',false)?h<600?.43:h<780?.412:.395:.395):short?.249:square?.284:.222,hero),
    carol:mark(compact?.84:short?.25:.87,compact?.335:short?.13:(68+h*.275)/2/h,compact||short?rest*.8:Math.min(rest*.8,(h*.275-88)*1.5)),bakery:mark(.153,compact?.925:.724),evergreen:mark(.84,compact?.365:.65,compact?rest*.85:rest),
    flight:mark(.50,.504,Math.min(w*.68,h*.51)),match:mark(.154,compact?.88:.72),
    seek:mark(.86,compact?.375:.27,rest*.85),tower:mark(.154,compact?.825:.73),

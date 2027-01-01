@@ -131,65 +131,66 @@ function designYear(canvas,data){
  line('From '+(data.from||'a friend'),1796,72,'#8a5410',880);g.font='600 32px Urbanist';g.fillStyle='#5b6490';g.fillText('@buildwithsoulx',W/2,1872,440)
 }
 // The card as a film for a story: the paper stays, the picture moves, and the song its sender chose plays. recap.js writes it.
-const cardFilm=async data=>{await letterReady(data);const paper=makeCanvas(1080,1920),pic=makeCanvas(PW,PH);designYear(paper,data);const brush=easel(pic,await view(data).comes);return {s:{id:songOf(data.song,YEAR),beat:1},first:1/0,shots:[],cuts:[],seconds:10,title:'New-Year-card',paint(g,f,t){brush(t);g.drawImage(paper,0,0);g.drawImage(pic,48,48)}}};
+const cardFilm=async data=>{await letterReady(data);const paper=makeCanvas(1080,1920),pic=makeCanvas(PW,PH);designYear(paper,data);const brush=easel(pic,await view(data).comes);return {s:{id:songOf(data.song,YEAR),beat:1},seconds:10,title:'New-Year-card',paint(g,f,t){brush(t);g.drawImage(paper,0,0);g.drawImage(pic,48,48)}}};
 
 // ---- The letter. The envelope and all its parts have to be there before the box is opened; a slow connection is given eight seconds.
 let parts27;const envelopeReady=()=>parts27??=Promise.race([rest(8000),Promise.all(['box','front','inside','open','pocket','flap','seal'].map(n=>{const i=new Image();i.src=LETTER+n+'.webp';return i.decode().catch(()=>{})}))]);
 const letterPage=()=>{const part=n=>'<img class="'+n+'" src="'+LETTER+n+'.webp" alt="">';return '<canvas class="lights" aria-hidden="true"></canvas><div class="spot27"></div><div class="post27" data-step="box">'+part('box')+'<i class="glow"></i>'+
- '<div class="env front"><img src="'+LETTER+'front.webp" alt=""><p class="address"><span>To</span><b></b><small></small></p></div>'+
+ '<div class="env front"><div class="face"><img src="'+LETTER+'front.webp" alt=""><p class="address"><span>To</span><b></b><small></small></p></div></div>'+
  '<div class="env back">'+part('inside')+part('open')+'<div class="slot"><div class="card27"><canvas id="revealArt" role="img" width="1080" height="1920"></canvas></div></div>'+part('pocket')+part('flap')+'<i class="seal"><img src="'+LETTER+'seal.webp" alt=""></i></div>'+
- '</div><button id="letter" aria-label="Tap to open the letter"></button><div class="foot27"><p class="revealNote" role="status"></p><b class="tapLine" aria-hidden="true">Tap to open</b><div class="actions"><button id="instant" class="textBtn">Skip</button></div></div>'};
-// Fireworks over the whole screen: one now and then behind the letter, and many in front of everything when the card comes out.
+ '</div><button id="letter" aria-label="Tap to open the letter"></button><div class="foot27"><p class="revealNote" role="status"></p><b class="tapLine" aria-hidden="true">Tap to open</b><div class="actions"><button id="instant" class="textBtn">Skip</button></div></div><button id="quiet27" aria-pressed="false" aria-label="Turn the sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5Z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="none" d="m16 9.5 5 5m0-5-5 5"/></svg></button>'};
+// Fireworks over the whole screen, together with the song: one now and then behind the letter, many in front of everything when the card comes out, and then on beside it for as long as it is open.
 function letterSky(canvas){
  const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(w*h>6e5?1:2,devicePixelRatio||1),g=canvas.getContext('2d'),m=Math.min(w,h*.75),strong=[['255,184,44','255,240,190'],['255,72,88','255,206,140'],['78,146,255','214,232,255'],['226,82,226','255,214,250'],['56,214,170','220,255,240'],['255,138,40','255,226,150']];
- canvas.width=w*k;canvas.height=h*k;g.scale(k,k);g.globalCompositeOperation='lighter';let shells=[],next=0,until=0,turn=0,shown=false;
+ canvas.width=w*k;canvas.height=h*k;g.scale(k,k);g.globalCompositeOperation='lighter';let shells=[],next=0,until=0,turn=0,shown=false,sings=false;
  const shell=(at,x,y,r)=>({at,x,y,r,seed:turn*13.7,tone:strong[turn++%6]});
  // With less motion three of them stand still.
- if(reduced){for(const [x,y,r] of [[.16,.16,.2],[.86,.12,.18],[.9,.5,.12]]){const s=shell(0,w*x,h*y,m*r);firework(g,s.x,s.y,s.r,s.tone,.9,s.seed,h,1.6)}return {show(){}}}
+ if(reduced){for(const [x,y,r] of [[.16,.16,.2],[.86,.12,.18],[.9,.5,.12]]){const s=shell(0,w*x,h*y,m*r);firework(g,s.x,s.y,s.r,s.tone,.9,s.seed,h,1.6)}return {show(){},with(){}}}
  filmStrip(canvas,now=>{
-  const many=now<until;
+  const many=now<until,ring=volume=>{if(!$('#quiet27.off'))newYear.kit?.ring('boom',volume,.8+Math.random()*.4)};
   if(now>next){
    if(many){const side=turn%3;shells.push(shell(now,w*(side===2?.3+Math.random()*.4:side?.72+Math.random()*.26:.02+Math.random()*.26),h*(.05+Math.random()*(side===2?.2:.66)),m*(.24+Math.random()*.2)));next=now+130+Math.random()*190}
    else if(!shown||now>until+2700){canvas.classList.remove('front');shells.push(shell(now,w*(turn%2?.04+Math.random()*.24:.72+Math.random()*.24),h*(.06+Math.random()*.4),m*(.2+Math.random()*.12)));next=now+1000+Math.random()*900}
   }
-  shells=shells.filter(s=>now-s.at<3300);g.clearRect(0,0,w,h);for(const s of shells){const age=(now-s.at)/1000-.75;if(age>0&&!s.heard){s.heard=true;if(many)newYear.kit?.ring('boom',.26,.8+Math.random()*.4)}firework(g,s.x,s.y,s.r,s.tone,age,s.seed,h,1.7)}
+  shells=shells.filter(s=>now-s.at<3300);g.clearRect(0,0,w,h);for(const s of shells){const age=(now-s.at)/1000-.75;if(age>0&&!s.heard){s.heard=true;if(sings)ring(many?.24:.1)}firework(g,s.x,s.y,s.r,s.tone,age,s.seed,h,1.7)}
  });
- return {show(seconds){shown=true;canvas.classList.add('front');until=performance.now()+seconds*1000;next=0}}
+ return {show(seconds){shown=true;canvas.classList.add('front');until=performance.now()+seconds*1000;next=0},with(){sings=true}}
 }
-// One tap on the box, and the rest follows by itself. Another tap while it moves takes it on to the next step. `begins` is told inside the tap, `opened` when the card is out.
+// One tap on the box, and the rest follows by itself, in one flow: every movement is handed over at once, each with its own start, and begins before the one before it has come to rest. The phone runs them without waiting for this script, so nothing stutters while fireworks are drawn.
+// Another tap makes it all quicker. `begins` is told inside the tap, `opened` when the card is out.
 function openLetter({begins,opened,moving}){
- const stage=$('.post27'),spot=$('.spot27'),button=$('#letter'),front=$('.front',stage),back=$('.back',stage),slot=$('.slot',back),card=$('.card27',back),part=n=>$('.'+n,back),sky=letterSky($('.lights',modal)),going=new Set();
- let over=false,shown=false;const there=()=>stage.isConnected&&!over,step=name=>stage.dataset.step=name,celebrate=()=>{if(!shown){shown=true;sky.show(6)}};
- // One movement. It ends where its last picture says, also when it is hurried or left out.
- async function move(el,frames,ms,easing='cubic-bezier(.3,.7,.2,1)'){
-  if(!there())return;frames=[].concat(frames);
-  if(!reduced){const a=el.animate(frames,{duration:ms,easing,fill:'forwards'});going.add(a);try{await a.finished}catch{}going.delete(a);if(!there())return;Object.assign(el.style,frames.at(-1));a.cancel()}else Object.assign(el.style,frames.at(-1))
- }
- const wait=ms=>move(stage,[{opacity:1},{opacity:1}],ms),turned=a=>'perspective(1200px) rotateY('+a+'deg)';
- async function open(){
-  begins();step('out');await wait(230);if(!there())return;
-  // Out of the box, towards the reader, long enough to read the name on it.
-  front.style.visibility='visible';step('front');for(const s of ['.box','.glow'])move($(s,stage),[{opacity:1},{opacity:.3}],800);
-  move(front,[{scale:'.268 .02'},{scale:'.31 .31',offset:.22},{scale:'1 1'}],900,'cubic-bezier(.3,.6,.25,1)');await move(front,[{transform:'translateY(-34%) rotate(-5deg)'},{transform:'translateY(0%) rotate(0deg)'}],900,'cubic-bezier(.34,1.35,.5,1)');
-  await wait(650);if(!there())return;
-  back.style.visibility='visible';step('turn');move(front,[{transform:turned(0)},{transform:turned(180)}],560,'cubic-bezier(.55,.05,.35,1)');await move(back,[{transform:turned(-180)},{transform:turned(0)}],560,'cubic-bezier(.55,.05,.35,1)');if(!there())return;front.style.visibility='hidden';
+ const stage=$('.post27'),spot=$('.spot27'),button=$('#letter'),front=$('.front',stage),face=$('.face',front),back=$('.back',stage),slot=$('.slot',back),card=$('.card27',back),part=n=>$('.'+n,back),sky=letterSky($('.lights',modal)),all=[];
+ let over=false,pace=1;const there=()=>stage.isConnected&&!over,step=name=>stage.dataset.step=name;
+ const move=(el,frames,start,ms,easing='linear')=>{const a=el.animate(frames,{delay:start,duration:ms,easing,fill:'forwards'});all.push(a);return a};
+ const show=(el,at,on=1)=>move(el,[{opacity:1-on},{opacity:on}],at,1),then=(ms,go)=>move(stage,[{opacity:1},{opacity:1}],0,ms).finished.then(()=>{if(there())go()},()=>{});
+ function open(){
+  begins();sky.with();step('out');
+  const s=spot.getBoundingClientRect(),b=back.getBoundingClientRect(),o=slot.getBoundingClientRect(),small=b.width*.9/s.width,down=innerHeight-b.top+b.height*.5,turned=(a,k=1)=>'perspective(1200px) rotateY('+a+'deg) scale('+k+')',low='translate3d(0,'+b.height*.05+'px,0) scale('+small+')';
+  Object.assign(card.style,{left:s.left-o.left+'px',top:b.top-o.top+'px',width:s.width+'px',height:s.height+'px',transform:low,opacity:0});back.style.transform=turned(-180);
+  const seal=part('seal'),halves=[0,1].map(i=>{const h=seal.cloneNode(true);h.className='seal half'+i;h.style.opacity=0;back.append(h);return h});
+  front.style.opacity=0;for(const el of [front,back,card,part('open')])el.style.visibility='visible';
+  // Out of the box, towards the reader: it slows down for a second, long enough to read the name on it, and turns before it stands still.
+  for(const s of ['.box','.glow'])move($(s,stage),[{opacity:1},{opacity:.28}],260,900,'ease-out');show(front,190);
+  move(front,[{transform:'translateY(-34%) rotate(-5deg) scale(.268,.03)'},{transform:'translateY(-31%) rotate(-4.6deg) scale(.3,.3)',offset:.07},{transform:'none'}],190,1650,'cubic-bezier(.2,.72,.22,1)');
+  const TURN=1480,turn='cubic-bezier(.42,.04,.3,1)';move(face,[{transform:turned(0)},{transform:turned(90,1.05)},{transform:turned(180)}],TURN,760,turn);move(back,[{transform:turned(-180)},{transform:turned(-90,1.05)},{transform:turned(0)}],TURN,760,turn);
   // The seal gives way by itself.
-  step('seal');await move(part('seal'),[{scale:1},{scale:1.16,offset:.55},{scale:.96}],300,'ease-in-out');if(!there())return;
-  step('open');sound();celebrate();const seal=part('seal'),halves=[0,1].map(i=>{const h=seal.cloneNode(true);h.className='seal half'+i;h.style.scale=1;back.append(h);return h});seal.remove();
-  halves.forEach((h,i)=>move(h,[{transform:'none',opacity:1},{transform:'translate('+(i?34:-34)+'%,-14%) rotate('+(i?18:-18)+'deg)',opacity:1,offset:.35},{transform:'translate('+(i?92:-92)+'%,130%) rotate('+(i?70:-70)+'deg)',opacity:0}],720,'ease-out'));
-  await wait(170);await move(part('flap'),[{transform:'perspective(1100px) rotateX(0deg)'},{transform:'perspective(1100px) rotateX(90deg)'}],220,'ease-in');if(!there())return;part('flap').style.visibility='hidden';part('open').style.visibility='visible';card.style.visibility='visible';
+  const CRACK=2340;move(seal,[{scale:1},{scale:1.17,offset:.6},{scale:.97}],CRACK-330,330,'ease-in-out');show(seal,CRACK,0);
+  halves.forEach((h,i)=>{show(h,CRACK);move(h,[{transform:'none'},{transform:'translate('+(i?34:-34)+'%,-14%) rotate('+(i?18:-18)+'deg)',offset:.3},{transform:'translate('+(i?92:-92)+'%,130%) rotate('+(i?70:-70)+'deg)'}],CRACK,760,'ease-out');move(h,[{opacity:1},{opacity:0}],CRACK+380,380)});
+  // The flap swings up in one go: first its outside, then its lining.
+  const flap=part('flap'),lid=part('open'),FLAP=CRACK+60;move(flap,[{transform:'perspective(1100px) rotateX(0deg)'},{transform:'perspective(1100px) rotateX(90deg)'}],FLAP,270,'cubic-bezier(.5,0,.9,.7)');show(flap,FLAP+270,0);
+  lid.style.opacity=0;show(lid,FLAP+270);show(card,FLAP+270);move(lid,[{transform:'perspective(1100px) rotateX(-90deg)'},{transform:'none'}],FLAP+270,330,'cubic-bezier(.1,.4,.3,1)');
   // The card grows out of the envelope to its full size while the envelope sinks away. Both keep the same time, so it is one movement.
-  const s=spot.getBoundingClientRect(),b=back.getBoundingClientRect(),o=slot.getBoundingClientRect(),small=b.width*.9/s.width,down=innerHeight-b.top+b.height*.5,flow='cubic-bezier(.5,.02,.16,1)';
-  Object.assign(card.style,{left:s.left-o.left+'px',top:b.top-o.top+'px',width:s.width+'px',height:s.height+'px'});const low='translate3d(0,'+b.height*.05+'px,0) scale('+small+')';card.style.transform=low;
-  await move(part('open'),[{transform:'perspective(1100px) rotateX(-90deg)'},{transform:'none'}],250,'ease-out');if(!there())return;
-  for(const n of ['.box','.glow'])move($(n,stage),[{opacity:.3},{opacity:0}],900);move(back,[{transform:'translate3d(0,0,0)'},{transform:'translate3d(0,'+down+'px,0)'}],1350,flow);
-  await move(card,[{transform:low},{transform:'translate3d(0,'+(s.top-b.top-down)+'px,0) scale(1)'}],1350,flow);finish()
+  const RISE=FLAP+330,LONG=1550,flow='cubic-bezier(.42,.03,.14,1)';
+  for(const n of ['.box','.glow'])move($(n,stage),[{opacity:.28},{opacity:0}],RISE,900);move(back,[{transform:'none'},{transform:'translate3d(0,'+down+'px,0)'}],RISE,LONG,flow);
+  const last=move(card,[{transform:low},{transform:'translate3d(0,'+(s.top-b.top-down)+'px,0) scale(1)'}],RISE,LONG,flow);
+  then(400,()=>step('front'));then(TURN,()=>step('turn'));then(CRACK,()=>{step('open');sound();sky.show(7)});last.finished.then(finish,()=>{})
  }
  function finish(){
-  if(!there())return;over=true;for(const a of [...going])a.cancel();step('card');button.remove();
+  if(!there())return;over=true;for(const a of all)a.cancel();step('card');button.remove();
   // From here on the card stands in its place on the page, and keeps it when the phone is turned.
   card.removeAttribute('style');spot.append(card);stage.style.display='none';moving?.go();opened()
  }
- button.onclick=()=>{if(stage.dataset.step==='box')return void open();for(const a of [...going])a.finish()};
- return {atOnce(){begins();celebrate();if(!reduced)card.animate([{opacity:0},{opacity:1}],400);finish()}}
+ const atOnce=()=>{if(over)return;if(stage.dataset.step==='box'){begins();sky.with()}sky.show(7);if(!reduced)card.animate([{opacity:0},{opacity:1}],400);finish()};
+ button.onclick=()=>{if(reduced)return atOnce();if(stage.dataset.step==='box')return open();pace=Math.min(12,pace*2.2);for(const a of all)a.updatePlaybackRate(pace)};
+ return {atOnce}
 }

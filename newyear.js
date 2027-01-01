@@ -30,11 +30,14 @@ const newYear=(()=>{
   const sample=await take(name);if(!sample||document.hidden)return;
   const player=ears.createBufferSource(),level=ears.createGain();player.buffer=sample;player.playbackRate.value=rate;level.gain.value=volume;player.connect(level).connect(out);player.start(0,...part)
  }
+ // While a card is opened the village behind it holds its breath: no second show of fireworks under the song, and nothing drawn that nobody sees.
+ let aside=false;
+ function stepAside(on){if(aside===on)return;aside=on;for(const bed of [crowd,bangs,fire])bed.tune();if(!on)sky.go()}
  // What goes on for as long as a page wants it: the crowd at Veli Ground, the fireworks over the town, the crackling of the fire.
  const bed=name=>{
   let want=0,now=null;
   async function tune(){
-   const on=()=>want&&eve&&!document.hidden&&$('#fx').checked&&ears;
+   const on=()=>want&&eve&&!aside&&!document.hidden&&$('#fx').checked&&ears;
    if(!on()){if(now){const {player,level}=now;now=null;level.gain.setTargetAtTime(0,ears.currentTime,.25);player.stop(ears.currentTime+1.3)}return}
    if(!now){const sample=await take(name);if(!sample||now||!on())return;const player=ears.createBufferSource(),level=ears.createGain();player.buffer=sample;player.loop=true;level.gain.value=0;player.connect(level).connect(out);player.start(0,name==='salvo'?0:Math.random()*sample.duration);now={player,level}}
    now.level.gain.setTargetAtTime(want,ears.currentTime,.5)
@@ -113,7 +116,7 @@ const newYear=(()=>{
    pen.save();pen.globalAlpha=seen*(.55+.45*Math.min(1,l.z*2))*(.95+.05*Math.sin(now/170+l.p));pen.translate(l.x*w+swing(l,now),y);pen.rotate(Math.sin(now/1000*l.s*.7+l.p)*.07);pen.drawImage(lantern,-size/2,-size*.66,size,size*1.33);pen.restore()
   }
   function frame(now){
-   running=0;if(!eve||document.hidden||!w)return;
+   running=0;if(!eve||aside||document.hidden||!w)return;
    // Lanterns alone are slow enough for half the pictures. Behind the tower nothing of the sky is seen.
    if(cam===STILL&&!shells.length&&now>until&&now-last<30||here===stop.fireworks&&!shells.length){go();return}
    const dt=Math.min(60,now-last);last=now;pen.clearRect(0,0,w,h);pen.save();if(cam!==STILL){pen.translate(w/2+cam.x,h*PIVOT+cam.y);pen.rotate(cam.r);pen.scale(cam.s,cam.s);pen.translate(-w/2,-h*PIVOT)}
@@ -226,14 +229,11 @@ const newYear=(()=>{
  function arrive(){
   const n=clamp(Math.round(nights.scrollTop/(nights.clientHeight||1)),0,pages.length-1);if(n===here)return;
   if(document.activeElement?.closest('.night')&&!pages[n].contains(document.activeElement))nights.focus({preventScroll:true});
-  acts[pages[here]?.id]?.leave?.();silence();here=n;room.dataset.at=pages[n].id;tally.hidden=n===0;villages.hidden=!twoVillages()||n>0;signs();acts[pages[n].id]?.come?.()
+  acts[pages[here]?.id]?.leave?.();silence();here=n;room.dataset.at=pages[n].id;tally.hidden=n===0;choice(n>0);signs();acts[pages[n].id]?.come?.()
  }
- // The song that plays goes on from page to page. Only whoever opens a page by its name, from the list or a figure of 2027, comes to the song that goes with it;
- // and where a song ends, the page goes on with its own. A song chosen in Settings stays.
+ // Every page has a song of its own. The visit begins with that of the page the visitor comes to first (musicStart in trail.js); it plays to its end, whichever page is opened meanwhile, and then the page goes on with its own. A song chosen in Settings stays.
  const tunes={beach:'recap',world:'city',mela:'fairy',wheel:'fairy',promise:'flower',pappanji:'kochin',fireworks:'sky',greet:'recap'},tune=(id=pages[Math.max(0,here)].id)=>yearSong==='pages'?tunes[id]||'recap':yearSong;
- // The first song of a visit is "2026 Recap", also when the very first tap opens a page.
- let begins=true;
- function visit(id){go(id);const song=tune(id),first=begins&&musicWanted&&track.currentTime<2;begins=false;if(song===musicName||first)return;if(musicStarted&&musicWanted)playMusic(song);else{musicName=song;radioUI()}}
+ function visit(id){go(id);if(!musicStarted){musicName=tune(id);radioUI()}}
  // Where a phone cannot turn a song down, its last moment comes once more from here and fades. With nothing to fade it with, the change is a cut.
  track.melt=async src=>{
   if(ears?.state!=='running')return;
@@ -267,9 +267,16 @@ const newYear=(()=>{
  }
  // The first song is fetched ahead, so that it begins with the tap.
  addEventListener('load',()=>setTimeout(()=>{if(twoVillages()&&musicWanted&&!shortLink&&!navigator.connection?.saveData)track.file(addressOf(tune('beach'))).catch(()=>{})},1200));
+ // The choice between the two villages. After 6 January its place on the first page belongs to the way back to the vision board, for whoever has made one.
+ const boardWay=document.createElement('button');boardWay.id='boardWay';boardWay.textContent='Open your vision board';villages.append(boardWay);
+ boardWay.onclick=async()=>{boardWay.setAttribute('aria-busy',true);try{(await import('./board.js')).open(boardWay)}catch{notice('This did not open. Check your connection and tap again.')}boardWay.removeAttribute('aria-busy')};
+ function choice(gone){
+  const two=twoVillages(),own=!two&&storage.read('board',false);for(const b of $$('[data-village]',villages))b.hidden=!two;boardWay.hidden=!own;villages.setAttribute('aria-label',two?'Choose a village':'Your vision board');villages.hidden=gone||!two&&!own
+ }
+ document.addEventListener('deskleft',()=>{if(!twoVillages())choice(at>0)});
  function show(){
-  for(const b of $$('button',villages))b.setAttribute('aria-pressed',String((b.dataset.village==='newyear')===eve));
-  villages.hidden=!twoVillages()||(eve?here>0:at>0);songList(eve);dress();clock();post()
+  for(const b of $$('[data-village]',villages))b.setAttribute('aria-pressed',String((b.dataset.village==='newyear')===eve));
+  choice(eve?here>0:at>0);songList(eve);dress();clock();post()
  }
  // Each village has its own songs. The song of the other one goes at once, however long the new one takes to arrive.
  function sing(song){
@@ -287,11 +294,11 @@ const newYear=(()=>{
   acts[pages[here]?.id]?.leave?.();silence();stay();eve=false;show();square();firstView.then(scenes);toChristmas?.();
   sing(christmasSong());progressText();dressMaker()
  }
- for(const b of $$('button',villages))b.onclick=()=>{
+ for(const b of $$('[data-village]',villages))b.onclick=()=>{
   const to=b.dataset.village;if(!always())storage.write(villageKey(),to);if((to==='newyear')===eve)return;over(!eve);
   const change=to==='newyear'?enter:leave;if(document.startViewTransition&&!reduced)document.startViewTransition(change);else change()
  };
- document.addEventListener('arrived',()=>{if(!eve)villages.hidden=!twoVillages()||at>0});
+ document.addEventListener('arrived',()=>{if(!eve)choice(at>0)});
 
  // ---- The countdown, to midnight where the visitor is. At twelve the crowd cheers and the sky is full.
  const cells=$$('#left b'),board=$('#board');let was=come(),fresh=new Date();
@@ -328,7 +335,7 @@ const newYear=(()=>{
  document.addEventListener('arrived',post);
  // Two pages lie on Veli Ground instead of the beach, under a sky of its own.
  const ground=()=>room.style.setProperty('--veli','url(assets/newyear/veli'+(upright.matches?'-tall':'')+'.webp)');
- const kit={dark,onwards,room,nights,lit,light,acts,stay,ring,crowd,fire,far,blast,bangs,ground,some,dots,sharp,fit,sprite,glowing,photo,wheel,sky,come,go,MIDNIGHT,here:()=>pages[here]?.id};
+ const kit={stepAside,dark,onwards,room,nights,lit,light,acts,stay,ring,crowd,fire,far,blast,bangs,ground,some,dots,sharp,fit,sprite,glowing,photo,wheel,sky,come,go,MIDNIGHT,here:()=>pages[here]?.id};
  const parts={};
  // The pages that follow are in newyeargames.js, which also starts it all.
  return {kit,parts,sky,go,back(){arrive();if(yearSong==='pages'&&!musicStarted){musicName=tune();radioUI()}},tune,leave,enter,light,visit:on=>on?enter():leave(),at:()=>pages[here]?.id,lit:()=>[...lit],start(){Object.assign(this,parts);start()}}

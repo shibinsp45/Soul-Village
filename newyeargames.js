@@ -580,7 +580,7 @@ void main(){
  // Its maker and that of the vision board are fetched when they are asked for.
  const vision=$('#makeRecap');$('img',vision).src='assets/newyear/keep-board.webp';const boardTile=()=>{const kept=storage.read('board',false);$('b',vision).textContent=kept?'Open your vision board':'Make a vision board';$('small',vision).textContent=kept?'Add to it all year long':'Your 2027 in photos and goals'};boardTile();document.addEventListener('deskleft',boardTile);
  const maker=(button,file)=>{button.onclick=async()=>{button.setAttribute('aria-busy',true);try{(await import('./'+file+'.js')).open(button)}catch{notice('This did not open. Check your connection and tap again.')}button.removeAttribute('aria-busy')}};
- const gift=$('#makeCalendar');maker(gift,'calendar');maker(vision,'recap');const unwrapGift=gift.onclick;gift.onclick=()=>lit.size===4?unwrapGift():newYear.go(newYear.kit.dark());
+ const gift=$('#makeCalendar');maker(gift,'calendar');maker(vision,'board');const unwrapGift=gift.onclick;gift.onclick=()=>lit.size===4?unwrapGift():newYear.go(newYear.kit.dark());
  $('#makeYear').onclick=()=>makeCard();
  function unwrapped(open){
   const picture=$('img',gift),file='assets/newyear/keep-'+(open?'calendar':'surprise')+'.webp';if(picture.getAttribute('src')!==file)picture.src=file;gift.classList.toggle('locked',!open);
